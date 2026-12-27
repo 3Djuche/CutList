@@ -97,6 +97,10 @@ Get-ChildItem -LiteralPath $iconDestination -Filter 'auto-cut-list_*.png' -File 
 Copy-Item -LiteralPath $icons.FullName -Destination $iconDestination -Force
 # Files extracted from a downloaded ZIP carry a "blocked" mark that can stop SolidWorks loading them.
 Get-ChildItem -LiteralPath $destination -File -Recurse | Unblock-File
+$inprocKey = 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CLSID\{B0B116CE-FAD5-4B33-9DB0-E1ED77E98884}\InprocServer32'
+if (Test-Path -LiteralPath $inprocKey) {
+    Get-ChildItem -LiteralPath $inprocKey -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+}
 & $regAsm $dll /codebase
 if ($LASTEXITCODE -ne 0) { throw "Registration failed ($LASTEXITCODE)." }
 Write-Host 'Installed. Open SolidWorks and enable CutList in Tools > Add-Ins.'
