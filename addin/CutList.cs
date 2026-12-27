@@ -69,8 +69,7 @@ namespace SheetMetalCutList
                 if (dispatcher.Handle == IntPtr.Zero)
                     throw new InvalidOperationException("Could not create the add-in's message window.");
                 commands = app.GetCommandManager(cookie);
-                RemoveOwnTab((int)swDocumentTypes_e.swDocPART, CommandTabName);
-                if (IsRrayToolsHostInstalled())
+                if (IsRrayToolsHostActive())
                 {
                     try { commands.RemoveCommandGroup(GroupId); } catch (Exception) { }
                 }
@@ -152,12 +151,20 @@ namespace SheetMetalCutList
             return app != null ? 1 : 0;
         }
 
-        private static bool IsRrayToolsHostInstalled()
+        private bool IsRrayToolsHostActive()
         {
             try
             {
+                if (app != null && app.GetAddInObject(SharedHostAddinGuid) != null)
+                    return true;
                 using (var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\SolidWorks\AddIns\" + SharedHostAddinGuid))
-                    return key != null;
+                {
+                    if (key == null) return false;
+                }
+                using (var startup = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\SolidWorks\AddInsStartup\" + SharedHostAddinGuid))
+                {
+                    return startup != null && Convert.ToInt32(startup.GetValue("", 0)) == 1;
+                }
             }
             catch { return false; }
         }
