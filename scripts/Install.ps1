@@ -9,6 +9,9 @@ if (-not [Environment]::Is64BitProcess) { throw 'Run this script from 64-bit Pow
 if (Get-Process SLDWORKS -ErrorAction SilentlyContinue) {
     throw 'Save your work and close SolidWorks before installing or uninstalling.'
 }
+if (Get-Process cut-list-settings -ErrorAction SilentlyContinue) {
+    throw 'Close the Auto Cut List settings window before installing or uninstalling.'
+}
 
 $destination = Join-Path $env:ProgramFiles 'Auto Cut List for SolidWorks'
 # Earlier versions were installed under the add-in's old name.
@@ -64,6 +67,11 @@ if ($icons.Count -eq 0) { throw "Required files missing: the add-in icons in $ic
 # Replace an install made under the old name. Registering the new copy below takes over the add-in's
 # registration, so its Add-Ins and Start Up settings in SolidWorks are kept.
 if (Test-Path -LiteralPath $oldDestination) {
+    $oldIcons = Join-Path $oldDestination 'icons'
+    if (Test-Path -LiteralPath $oldIcons) {
+        Get-ChildItem -LiteralPath $oldIcons -Filter 'auto-cut-list_*.png' -File | Remove-Item
+        if (-not (Get-ChildItem -LiteralPath $oldIcons -Force)) { Remove-Item -LiteralPath $oldIcons }
+    }
     foreach ($name in ($interop + $uiName + 'SheetMetalCutList.dll')) {
         $path = Join-Path $oldDestination $name
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }

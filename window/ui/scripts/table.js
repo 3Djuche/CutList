@@ -67,7 +67,20 @@ function createRow(index) {
     row.insertCell();                                                   // Description
     row.insertCell();                                                   // Length label
     row.insertCell();                                                   // notes
+    row.tabIndex = 0;
     row.addEventListener("click", () => focusEntry(index));
+    row.addEventListener("keydown", event => {
+        if (event.target !== row) return;
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            const rows = [...entries.rows];
+            const next = rows[rows.indexOf(row) + (event.key === "ArrowDown" ? 1 : -1)];
+            if (next) { next.focus(); focusEntry(Number(next.dataset.index)); }
+        } else if (event.key === " " || event.key === "Enter") {
+            event.preventDefault();
+            if (!box.disabled) box.click();
+        }
+    });
     return row;
 }
 
@@ -167,6 +180,7 @@ function updateRows() {
             return flag;
         }));
         row.classList.toggle("focused", index === shared.focused);
+        row.setAttribute("aria-selected", String(index === shared.focused));
     }
     $("#length-heading").textContent = "Length (" + unitLabel() + ")";
 }
@@ -176,6 +190,10 @@ function selectableShown() {
 }
 
 function updateSelection() {
+    for (const index of [...selection]) {
+        const state = shared.states[index];
+        if (!state || state.error) selection.delete(index);
+    }
     const shown = selectableShown();
     const picked = shown.filter(index => selection.has(index)).length;
     selectAll.disabled = !shown.length;

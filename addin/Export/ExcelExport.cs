@@ -53,12 +53,13 @@ namespace SheetMetalCutList
                 throw new InvalidOperationException("Microsoft Excel is required for " + (pdf ? "the PDF" : "this") + " export.");
             dynamic excel = Activator.CreateInstance(excelType);
             dynamic book = null;
+            dynamic sheet = null;
             var pictures = new List<string>();
             try
             {
                 excel.DisplayAlerts = false;
                 book = excel.Workbooks.Add(-4167);
-                dynamic sheet = book.Worksheets[1];
+                sheet = book.Worksheets[1];
                 sheet.Name = "Cut list";
                 var cells = new object[labels.Count + 1, 7];
                 var headers = new[] { "Body", "Cut-list item", "Category", "Quantity", "Description", "Length", "Length basis" };
@@ -88,7 +89,7 @@ namespace SheetMetalCutList
                 heading.Interior.Color = 6693657;
                 heading.RowHeight = 23;
                 used.AutoFilter(1);
-                sheet.Range["A2", "G" + (labels.Count + 1)].RowHeight = 70;
+                if (labels.Count > 0) sheet.Range["A2", "G" + (labels.Count + 1)].RowHeight = 70;
                 for (int i = 0; thumbnails != null && i < Math.Min(thumbnails.Length, labels.Count); i++)
                 {
                     if (String.IsNullOrEmpty(thumbnails[i])) continue;
@@ -112,11 +113,12 @@ namespace SheetMetalCutList
             {
                 // Cleanup is best effort: once the workbook is saved, Excel shutting down or a released object
                 // reporting "does not exist" must not turn a good export into an error.
+                try { if (sheet != null) Marshal.FinalReleaseComObject(sheet); } catch (Exception) { }
                 try { if (book != null) book.Close(false); } catch (COMException) { }
-                try { excel.Quit(); } catch (COMException) { }
                 try { if (book != null) Marshal.FinalReleaseComObject(book); } catch (Exception) { }
+                try { excel.Quit(); } catch (COMException) { }
                 try { Marshal.FinalReleaseComObject(excel); } catch (Exception) { }
-                foreach (var file in pictures) try { File.Delete(file); } catch (IOException) { }
+                foreach (var file in pictures) try { File.Delete(file); } catch (Exception) { }
             }
         }
 

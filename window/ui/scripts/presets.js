@@ -46,6 +46,7 @@ function validatePreset(preset) {
             // Presets saved before regular parts had shape templates get the default Cylinder template.
             const stored = typeof profile.ShapeTemplates === "string" ? profile.ShapeTemplates : shared.input?.defaults?.part?.ShapeTemplates;
             try { shapes = JSON.parse(stored || "{}") ?? {}; } catch { throw new Error("Invalid regular part shape templates."); }
+            if (!shapes || typeof shapes !== "object" || Array.isArray(shapes)) throw new Error("Invalid regular part shape templates.");
             for (const [key, template] of Object.entries(shapes)) {
                 if (!partShapes.some(shape => shape.key === key) || typeof template?.Description !== "string" || typeof template?.Length !== "string")
                     throw new Error("Invalid regular part shape templates.");
@@ -55,10 +56,13 @@ function validatePreset(preset) {
             profiles[category].ShapeTemplates = JSON.stringify(shapes);
         }
         if (category === "weldment") {
+            const unsafeKeys = new Set(["__proto__", "constructor", "prototype"]);
             let shapes = {};
             try { shapes = JSON.parse(profile.ShapeTemplates || "{}") ?? {}; } catch { throw new Error("Invalid weldment shape templates."); }
-            for (const template of Object.values(shapes)) {
-                if (typeof template?.Description !== "string" || typeof template?.Length !== "string") throw new Error("Invalid weldment shape templates.");
+            if (!shapes || typeof shapes !== "object" || Array.isArray(shapes)) throw new Error("Invalid weldment shape templates.");
+            for (const [key, template] of Object.entries(shapes)) {
+                if (unsafeKeys.has(key) || typeof template?.Description !== "string" || typeof template?.Length !== "string")
+                    throw new Error("Invalid weldment shape templates.");
                 render(template.Description, {...sample, category: "weldment"}, profile);
                 render(template.Length, {...sample, category: "weldment"}, profile);
             }
@@ -68,12 +72,14 @@ function validatePreset(preset) {
             if (typeof profile.ShapeRules === "string") {
                 let rules = {};
                 try { rules = JSON.parse(profile.ShapeRules || "{}") ?? {}; } catch { throw new Error("Invalid weldment shape rules."); }
+                if (!rules || typeof rules !== "object" || Array.isArray(rules)) throw new Error("Invalid weldment shape rules.");
                 profiles[category].ShapeRules = JSON.stringify({
-                    rules: (Array.isArray(rules.rules) ? rules.rules : []).filter(rule => typeof rule?.match === "string" && typeof rule?.family === "string")
+                    rules: (Array.isArray(rules.rules) ? rules.rules : []).filter(rule => typeof rule?.match === "string" && typeof rule?.family === "string" && !unsafeKeys.has(rule.family))
                         .map(rule => ({match: rule.match, family: rule.family})),
-                    custom: (Array.isArray(rules.custom) ? rules.custom : []).filter(item => typeof item?.key === "string" && typeof item?.name === "string")
+                    custom: (Array.isArray(rules.custom) ? rules.custom : []).filter(item => typeof item?.key === "string" && !unsafeKeys.has(item.key) && typeof item?.name === "string")
                         .map(item => ({key: item.key, name: item.name})),
-                    labels: Object.fromEntries(Object.entries(rules.labels && typeof rules.labels === "object" ? rules.labels : {}).filter(([, text]) => typeof text === "string"))
+                    labels: Object.fromEntries(Object.entries(rules.labels && typeof rules.labels === "object" && !Array.isArray(rules.labels) ? rules.labels : {})
+                        .filter(([key, text]) => !unsafeKeys.has(key) && typeof text === "string"))
                 });
             }
         }
@@ -103,7 +109,9 @@ function updatePresetIndicator() {
         return;
     }
     const current = currentAsPreset(preset.name);
-    const changed = !current || JSON.stringify(current.profiles) !== JSON.stringify(validatePreset(preset).profiles);
+    const expected = validatePreset(preset).profiles;
+    if (current && expected.weldment.ShapeRules === undefined) delete current.profiles.weldment.ShapeRules;
+    const changed = !current || JSON.stringify(current.profiles) !== JSON.stringify(expected);
     presetActive.textContent = "Active preset: " + preset.name + (changed ? " (changed since it was loaded or saved)" : "");
 }
 
@@ -145,27 +153,29 @@ document.querySelector("#preset-confirm-no").addEventListener("click", () => {
 });
 
 // Save the preset list (and which one is active). Settings are only saved when `withSettings` is set.
-async function storePresets(message, withSettings = false) {
+async function storePresets(message, withSettings = false, rollback = null) {
     const reply = await finish("presets", undefined, undefined, {
         PresetsJson: JSON.stringify(presets), ActivePreset: activePreset, ...(withSettings ? {} : {Settings: null})});
     if (reply?.type === "presets") presetStatus.textContent = message;
+    else if (rollback) { presets = rollback.presets; activePreset = rollback.activePreset; }
     renderPresets();
 }
 
-function putPreset(preset, message, withSettings = false) {
+function putPreset(preset, message, withSettings = false, rollback = null) {
+    const snapshot = rollback ?? {presets: [...presets], activePreset};
     presets = presets.filter(existing => !sameName(existing.name, preset.name));
     presets.push(preset);
     presets.sort((a, b) => a.name.localeCompare(b.name, undefined, {sensitivity: "base"}));
     renderPresets(preset.name);
-    return storePresets(message, withSettings);
+    return storePresets(message, withSettings, snapshot);
 }
 
 function presetAction(id, action) {
-    document.querySelector(id).addEventListener("click", () => {
+    document.querySelector(id).addEventListener("click", async () => {
         if (!shared.input || shared.busy) return;
         clearConfirm();
         presetStatus.textContent = "";
-        try { action(); }
+        try { await action(); }
         catch (error) { presetStatus.textContent = error.message; }
     });
 }
@@ -182,8 +192,9 @@ presetAction("#preset-store", () => {
     if (existing) candidate.name = existing.name;
     // The preset becomes the active settings, so the settings are saved with it.
     const save = () => {
+        const snapshot = {presets: [...presets], activePreset};
         activePreset = candidate.name;
-        putPreset(candidate, "Saved preset " + candidate.name + ".", true);
+        putPreset(candidate, "Saved preset " + candidate.name + ".", true, snapshot);
     };
     if (existing) askPreset("Replace preset " + existing.name + " with the current settings?", save, "Replace");
     else save();
@@ -239,11 +250,12 @@ presetAction("#preset-delete", () => {
     const preset = findPreset(presetList.value);
     if (!preset) return;
     askPreset("Delete preset " + preset.name + "? This can't be undone.", () => {
+        const snapshot = {presets: [...presets], activePreset};
         presets = presets.filter(existing => existing !== preset);
         if (activePreset && sameName(activePreset, preset.name)) activePreset = "";
         presetName.value = "";
         renderPresets("");
-        storePresets("Deleted " + preset.name + ".");
+        storePresets("Deleted " + preset.name + ".", false, snapshot);
     }, "Delete");
 });
 

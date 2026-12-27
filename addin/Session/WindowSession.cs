@@ -22,6 +22,7 @@ namespace SheetMetalCutList
         // True while a request from the window is being handled, so the watcher doesn't report the
         // configuration switches that request makes.
         private bool handling;
+        private int handlingDepth;
         // Requests from the window waiting their turn. A request can show a dialog or call Excel, and both keep
         // SolidWorks' message loop running, which would otherwise start the next request in the middle of this one.
         private readonly Queue<KeyValuePair<Session, string>> requests = new Queue<KeyValuePair<Session, string>>();
@@ -142,8 +143,18 @@ namespace SheetMetalCutList
             };
             process.BeginErrorReadLine();
             // Use the stream directly so the JSON is UTF-8 without an encoding marker.
-            current.Input = new StreamWriter(process.StandardInput.BaseStream, new UTF8Encoding(false)) { AutoFlush = true };
-            current.Input.WriteLine(payload);
+            try
+            {
+                current.Input = new StreamWriter(process.StandardInput.BaseStream, new UTF8Encoding(false)) { AutoFlush = true };
+                current.Input.WriteLine(payload);
+            }
+            catch (Exception)
+            {
+                try { if (current.Input != null) current.Input.Dispose(); } catch (Exception) { }
+                try { if (!process.HasExited) process.Kill(); } catch (Exception) { }
+                process.Dispose();
+                throw;
+            }
             session = current;
             StartPartWatcher(current);
 
@@ -230,8 +241,10 @@ namespace SheetMetalCutList
                 var extra = new List<string>();
                 if (current.RequestId > 0) extra.Add("\"requestId\":" + current.RequestId.ToString(CultureInfo.InvariantCulture));
                 if (current.Warnings.Count > 0) extra.Add("\"warning\":" + serializer.Serialize(String.Join(" ", current.Warnings)));
-                if (extra.Count > 0 && json.Length > 2 && json[0] == '{')
-                    json = "{" + String.Join(",", extra) + "," + json.Substring(1);
+                if (extra.Count > 0 && json.Length >= 2 && json[0] == '{')
+                    json = json.Length == 2
+                        ? "{" + String.Join(",", extra) + "}"
+                        : "{" + String.Join(",", extra) + "," + json.Substring(1);
                 current.Input.WriteLine(json);
             }
             catch (Exception) { }

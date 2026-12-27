@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <!-- Upper step -->
+  <polygon points="4.5,7.5 12,3.25 16.5,5.8 9,10.05" fill="#5B94C6"/>
+  <polygon points="16.5,5.8 16.5,11.2 9,15.45 9,10.05" fill="#2A5A85"/>
+  <!-- Lower step top -->
+  <polygon points="9,15.45 16.5,11.2 20.5,13.5 13,17.75" fill="#5B94C6"/>
+  <!-- Left vertical wall -->
+  <polygon points="4.5,7.5 9,10.05 9,15.45 13,17.75 13,21 4.5,16.2" fill="#3B76A8"/>
+  <!-- Right lower wall -->
+  <polygon points="13,17.75 20.5,13.5 20.5,16.75 13,21" fill="#2A5A85"/>
+  <!-- Bore hole -->
+  <ellipse cx="14.75" cy="14.5" rx="1.8" ry="1.05" fill="#1F4568"/>
+</svg>

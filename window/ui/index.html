@@ -1,21 +1,22 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Auto Cut List</title><link rel="stylesheet" href="style.css">
+<head><meta charset="utf-8"><title>RRay // Auto Cutlist</title><link rel="stylesheet" href="rray-tokens.css"><link rel="stylesheet" href="style.css">
 <script type="module" src="scripts/main.js"></script>
 </head>
 <body>
 
 <div id="label-page" class="app">
   <header class="toolbar">
+    <span class="brand-title"><img class="brand-mark" src="icons/rray-tile.svg" alt="RRay" width="20" height="20"><span>RRay // Auto Cutlist</span></span>
     <select id="part-select" aria-label="Part" title="The part being labeled. Lists the parts open in SolidWorks; choose one to switch to it."></select>
-    <button type="button" id="refresh" class="icon-button" title="Refresh: reload the selected part's cut list from SolidWorks" aria-label="Refresh"><img src="icons/refresh-data.svg" alt=""></button>
+    <button type="button" id="refresh" class="icon-button" title="Refresh: reload the selected part's cut list from SolidWorks" aria-label="Refresh"><svg class="tb-icon" viewBox="0 0 24 24" fill="none"><path d="M19.5 10A7.5 7.5 0 0 0 6.2 6.8L4.5 8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 5V8.5H8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 14A7.5 7.5 0 0 0 17.8 17.2L19.5 15.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 19V15.5H16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <select id="config-select" hidden aria-label="Configuration"></select>
     <span class="spacer"></span>
     <button type="button" id="open-batch" title="Apply the current templates to every open part">All open parts...</button>
     <button type="button" id="open-reorder">Reorder cut list...</button>
-    <button type="button" id="export-excel" class="icon-button" title="Export to Excel" aria-label="Export to Excel"><img src="icons/xlsx.svg" alt=""></button>
-    <button type="button" id="export-pdf" class="icon-button" title="Export to PDF" aria-label="Export to PDF"><img src="icons/pdf.svg" alt=""></button>
-    <button type="button" id="open-settings" class="icon-button" title="Settings" aria-label="Settings"><img src="icons/settings.svg" alt=""></button>
+    <button type="button" id="export-excel" class="icon-button" title="Export to Excel" aria-label="Export to Excel"><svg class="tb-icon" viewBox="0 0 24 24" fill="none"><path d="M6.5 10.5V3.5H14.5L19 8V20.5H6.5V18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 3.5V8H19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="11" width="12.5" height="6.5" rx="1.5" fill="#217346"/><text x="9.25" y="15.8" text-anchor="middle" fill="#FFFFFF" font-family="IBM Plex Sans, sans-serif" font-size="4.6" font-weight="700" letter-spacing="0.2">XLS</text></svg></button>
+    <button type="button" id="export-pdf" class="icon-button" title="Export to PDF" aria-label="Export to PDF"><svg class="tb-icon" viewBox="0 0 24 24" fill="none"><path d="M6.5 10.5V3.5H14.5L19 8V20.5H6.5V18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 3.5V8H19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="11" width="12.5" height="6.5" rx="1.5" fill="#C83E37"/><text x="9.25" y="15.8" text-anchor="middle" fill="#FFFFFF" font-family="IBM Plex Sans, sans-serif" font-size="4.6" font-weight="700" letter-spacing="0.2">PDF</text></svg></button>
+    <button type="button" id="open-settings" class="icon-button" title="Settings" aria-label="Settings"><svg class="tb-icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </header>
   <div id="part-confirm" class="banner" hidden><span id="part-confirm-text"></span><button type="button" id="part-confirm-yes">Switch</button><button type="button" id="part-confirm-no">Cancel</button></div>
 
@@ -170,7 +171,8 @@
           </div>
           <div class="field-row"><label for="font-family">Font</label>
           <select id="font-family">
-            <option value="Segoe UI">Segoe UI (default)</option>
+            <option value="IBM Plex Sans">IBM Plex Sans (default)</option>
+            <option value="Segoe UI">Segoe UI</option>
             <option value="Arial">Arial</option>
             <option value="Bahnschrift">Bahnschrift</option>
             <option value="Calibri">Calibri</option>

@@ -155,8 +155,10 @@ namespace SheetMetalCutList
                     if (String.IsNullOrEmpty(Read(manager, "CutListLabelerBasis"))) continue;
                     string stored = Read(manager, "CutListLabelerFingerprint");
                     if (String.IsNullOrEmpty(stored)) return true;
-                    var folder = (IBodyFolder)item.GetSpecificFeature2();
-                    var bodies = folder.GetBodyCount() > 0 ? (object[])folder.GetBodies() : new object[0];
+                    var folder = item.GetSpecificFeature2() as IBodyFolder;
+                    var bodies = folder != null && folder.GetBodyCount() > 0
+                        ? (folder.GetBodies() as object[]) ?? new object[0]
+                        : new object[0];
                     if (Fingerprint(bodies, manager) != stored) return true;
                 }
             }

@@ -16,12 +16,36 @@ fn read_settings(input: State<'_, Value>) -> Value {
     input.inner().clone()
 }
 
+fn write_message<W: Write>(mut writer: W, message: &Value) -> Result<(), String> {
+    serde_json::to_writer(&mut writer, message).map_err(|error| error.to_string())?;
+    writeln!(writer).map_err(|error| error.to_string())?;
+    writer.flush().map_err(|error| error.to_string())
+}
+
+fn read_messages<R: BufRead>(reader: R, sender: &mpsc::Sender<Value>) {
+    for line in reader.lines() {
+        let Ok(line) = line else { break };
+        if line.trim().is_empty() {
+            continue;
+        }
+        match serde_json::from_str::<Value>(&line) {
+            Ok(message) => {
+                if sender.send(message).is_err() {
+                    break;
+                }
+            }
+            Err(error) => {
+                eprintln!("Ignoring unreadable JSON line from host: {error}");
+            }
+        }
+    }
+}
+
 #[tauri::command]
-fn send_to_host(message: Value) -> Result<(), String> {
-    let mut output = io::stdout().lock();
-    serde_json::to_writer(&mut output, &message).map_err(|error| error.to_string())?;
-    writeln!(output).map_err(|error| error.to_string())?;
-    output.flush().map_err(|error| error.to_string())
+async fn send_to_host(message: Value) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || write_message(io::stdout().lock(), &message))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 /// Waits for the add-in's next reply. Returns null once SolidWorks has gone away.
@@ -65,19 +89,7 @@ fn run() -> Result<(), String> {
     // Every later line from the add-in is a reply. When the pipe closes, the sender is dropped and
     // `next_message` returns null, which tells the page to close.
     let (sender, receiver) = mpsc::channel();
-    std::thread::spawn(move || {
-        for line in io::stdin().lock().lines() {
-            let Ok(line) = line else { break };
-            if line.trim().is_empty() {
-                continue;
-            }
-            if let Ok(message) = serde_json::from_str::<Value>(&line) {
-                if sender.send(message).is_err() {
-                    break;
-                }
-            }
-        }
-    });
+    std::thread::spawn(move || read_messages(io::stdin().lock(), &sender));
 
     tauri::Builder::default()
         .manage(input)
@@ -85,4 +97,33 @@ fn run() -> Result<(), String> {
         .invoke_handler(tauri::generate_handler![read_settings, send_to_host, next_message, cancel])
         .run(tauri::generate_context!())
         .map_err(|error| format!("The settings window could not open: {error}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+
+    #[test]
+    fn write_message_serializes_single_json_line() {
+        let mut out = Vec::new();
+        let value = serde_json::json!({"Action": "refresh", "RequestId": 7});
+        write_message(&mut out, &value).unwrap();
+        let text = String::from_utf8(out).unwrap();
+        assert!(text.ends_with('\n'));
+        assert_eq!(text.lines().count(), 1);
+        assert_eq!(serde_json::from_str::<Value>(text.trim()).unwrap(), value);
+    }
+
+    #[test]
+    fn read_messages_skips_blank_and_malformed_lines() {
+        let input = "\n   \n{\"type\":\"ok\",\"requestId\":1}\nnot-json\n{\"type\":\"done\",\"requestId\":2}\n";
+        let (sender, receiver) = mpsc::channel();
+        read_messages(Cursor::new(input), &sender);
+        drop(sender);
+        let received: Vec<Value> = receiver.iter().collect();
+        assert_eq!(received.len(), 2);
+        assert_eq!(received[0]["requestId"], 1);
+        assert_eq!(received[1]["requestId"], 2);
+    }
 }

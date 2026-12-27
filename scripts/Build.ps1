@@ -33,8 +33,8 @@ $iconSource = Join-Path $root 'icons\window'
 $iconTarget = Join-Path $ui 'ui\icons'
 if (Test-Path -LiteralPath $iconTarget) { Remove-Item -LiteralPath $iconTarget -Recurse -Force }
 New-Item -ItemType Directory -Path $iconTarget -Force | Out-Null
-foreach ($name in 'settings', 'xlsx', 'pdf', 'refresh-data', 'diameter-symbol', 'warning', 'padlock', 'all',
-        'sheet-metal', 'weldment', 'folder',
+foreach ($name in 'rray-tile', 'settings', 'xlsx', 'pdf', 'refresh-data', 'diameter-symbol', 'warning', 'padlock', 'all',
+        'sheet-metal', 'weldment', 'part', 'folder',
         'square-tube', 'rectangular-tube', 'round-tube', 'pipe', 'i-beam', 'c-channel', 'angle', 'tee-bar',
         'flat-bar', 'square-bar', 'round-bar') {
     Copy-Item -LiteralPath (Join-Path $iconSource "$name.svg") -Destination $iconTarget -Force

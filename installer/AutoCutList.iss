@@ -148,12 +148,24 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Code: Integer;
+  ErrorText: String;
 begin
   if CurStep = ssPostInstall then
+  begin
     if not Exec(RegAsm(), '"' + ExpandConstant('{app}\SheetMetalCutList.dll') + '" /codebase /silent', '', SW_HIDE,
         ewWaitUntilTerminated, Code) or (Code <> 0) then
-      SuppressibleMsgBox('Auto Cut List was copied, but registering it with SolidWorks failed (code ' + IntToStr(Code) + '). ' +
-        'Make sure the .NET Framework 4.8 is installed, then run this setup again.', mbError, MB_OK, IDOK);
+    begin
+      ErrorText := 'Auto Cut List was copied, but registering it with SolidWorks failed (code ' + IntToStr(Code) + '). ' +
+        'Make sure the .NET Framework 4.8 is installed, then run this setup again.';
+      if not WizardSilent() then
+        MsgBox(ErrorText, mbError, MB_OK);
+      RaiseException(ErrorText);
+    end;
+    // Also set the machine-wide default so silent/IT installs and UAC elevation under another admin
+    // account still enable startup loading for standard SolidWorks users.
+    if WizardIsTaskSelected('startup') then
+      RegWriteDWordValue(HKLM64, 'SOFTWARE\SOLIDWORKS\AddIns\' + '{#AddInGuid}', '', 1);
+  end;
 end;
 
 function InitializeUninstall(): Boolean;
@@ -165,8 +177,13 @@ end;
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Code: Integer;
+  DllPath: String;
 begin
   if CurUninstallStep = usUninstall then
-    Exec(RegAsm(), '"' + ExpandConstant('{app}\SheetMetalCutList.dll') + '" /unregister /silent', '', SW_HIDE,
-      ewWaitUntilTerminated, Code);
+  begin
+    DllPath := ExpandConstant('{app}\SheetMetalCutList.dll');
+    if FileExists(DllPath) then
+      Exec(RegAsm(), '"' + DllPath + '" /unregister /silent', '', SW_HIDE,
+        ewWaitUntilTerminated, Code);
+  end;
 end;

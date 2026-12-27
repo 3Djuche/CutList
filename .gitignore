@@ -10,3 +10,4 @@ window/target/
 *.zip
 .env
 node_modules/
+.tmp.driveupload/

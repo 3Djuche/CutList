@@ -36,6 +36,7 @@ namespace SheetMetalCutList
                 current.RequestId = 0;
                 return;
             }
+            handlingDepth++;
             handling = true;
             current.RequestId = message.RequestId;
             current.Warnings.Clear();
@@ -45,7 +46,8 @@ namespace SheetMetalCutList
                 // used), or loading/storing a preset. Other requests carry them for reading only, so trying out
                 // templates and then refreshing or exporting doesn't make the experiment permanent.
                 if (message.Settings != null && SavesSettings(message.Action))
-                    foreach (var category in message.Settings) category.Value.Save(category.Key);
+                    foreach (var category in message.Settings)
+                        if (category.Value != null) category.Value.Save(category.Key);
                 if (message.Action == "save")
                 {
                     Reply(current, new { type = "saved" });
@@ -59,7 +61,8 @@ namespace SheetMetalCutList
                 }
                 if (message.Action == "presetExport")
                 {
-                    Reply(current, ExportPreset(message, current));
+                    var exported = ExportPreset(message, current);
+                    if (!current.Ended) Reply(current, exported);
                     return;
                 }
                 if (message.Action == "shapes")
@@ -75,7 +78,8 @@ namespace SheetMetalCutList
                 }
                 if (message.Action == "presetImport")
                 {
-                    Reply(current, ImportPreset(current));
+                    var imported = ImportPreset(current);
+                    if (!current.Ended) Reply(current, imported);
                     return;
                 }
 
@@ -162,7 +166,10 @@ namespace SheetMetalCutList
                 string exportPath = null;
                 if (message.Action == "export" || message.Action == "exportPdf")
                 {
-                    exportPath = AskExportPath(message.Action == "exportPdf", current.Process.MainWindowHandle);
+                    IntPtr owner = IntPtr.Zero;
+                    try { current.Process.Refresh(); owner = current.Process.MainWindowHandle; } catch (Exception) { }
+                    exportPath = AskExportPath(message.Action == "exportPdf", owner);
+                    if (current.Ended) return;
                     if (exportPath == null)
                     {
                         Reply(current, new { type = "done", message = "Export canceled." });
@@ -183,7 +190,8 @@ namespace SheetMetalCutList
             }
             finally
             {
-                handling = false;
+                if (handlingDepth > 0) handlingDepth--;
+                handling = handlingDepth > 0;
                 current.RequestId = 0;
                 current.Warnings.Clear();
             }
@@ -247,11 +255,18 @@ namespace SheetMetalCutList
             var stale = new List<string>();
             foreach (int index in selection ?? new int[0])
             {
-                if (index < 0 || index >= written.Count || index >= after.Count) continue;
+                if (index < 0 || index >= written.Count) continue;
                 var label = written[index];
                 if (label.Locks == null) continue;
-                string description = Read(after[index].Manager, "Description") ?? "";
-                string length = Read(after[index].Manager, "Length") ?? "";
+                Label matched = null;
+                if (label.PersistId != null)
+                    matched = after.FirstOrDefault(item => item.PersistId != null && item.PersistId.SequenceEqual(label.PersistId));
+                if (matched == null)
+                    matched = after.FirstOrDefault(item => item.Name == label.Name);
+                if (matched == null && index < after.Count) matched = after[index];
+                if (matched == null) continue;
+                string description = Read(matched.Manager, "Description") ?? "";
+                string length = Read(matched.Manager, "Length") ?? "";
                 if ((!label.Locks.Description && label.Description != null && description != label.Description) ||
                     (!label.Locks.Length && label.Length != null && length != label.Length))
                     stale.Add(label.Name);
@@ -372,6 +387,7 @@ namespace SheetMetalCutList
             {
                 if (ShowOwned(dialog, current) != System.Windows.Forms.DialogResult.OK)
                     return new { type = "done", message = "Export canceled." };
+                if (current.Ended) return null;
                 File.WriteAllText(dialog.FileName, message.PresetJson ?? "", new UTF8Encoding(false));
                 return new { type = "done", message = "Exported preset " + name + " to " + dialog.FileName + "." };
             }
@@ -385,6 +401,7 @@ namespace SheetMetalCutList
             {
                 if (ShowOwned(dialog, current) != System.Windows.Forms.DialogResult.OK)
                     return new { type = "done", message = "Import canceled." };
+                if (current.Ended) return null;
                 if (new FileInfo(dialog.FileName).Length > 1000000)
                     throw new InvalidOperationException("That file is too large to be a cut-list preset.");
                 return new { type = "presetFile", text = File.ReadAllText(dialog.FileName), file = Path.GetFileName(dialog.FileName) };

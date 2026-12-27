@@ -20,7 +20,7 @@ test("labels follow the templates, capitalization, units and leading-zero settin
     assert.equal(app.label("Small", "Length"), ".750");
 
     app.choose("units", "metric");
-    assert.equal(app.label("P1"), "Sheet 1.524 X 254.000");
+    assert.equal(app.label("P1"), "Sheet 1.5 X 254.0");
     assert.equal(app.$("#length-heading").textContent, "Length (mm)");
 });
 
@@ -40,7 +40,7 @@ test("inch fractions apply to measured sizes and are off for metric", async () =
     assert.equal(app.label("P1"), "SOLID 1/4 X 1-1/2");
     assert.equal(app.label("P1", "Length"), "36-1/4");
     app.choose("units", "metric");
-    assert.equal(app.label("P1", "Length"), "920.750");
+    assert.equal(app.label("P1", "Length"), "920.8");
     assert.equal(app.$('input[name="fractions"][value="yes"]').disabled, true);
 });
 
@@ -356,7 +356,7 @@ test("the window has four themes, and older dark-mode settings still load", asyn
 
     // Settings saved before themes existed have only DarkMode.
     const saved = settings();
-    for (const profile of Object.values(saved)) profile.DarkMode = true;
+    for (const profile of Object.values(saved)) { delete profile.Theme; profile.DarkMode = true; }
     const old = await openWindow({entries: [item("P1", "sheet", 20)], overrides: {settings: saved}});
     assert.equal(old.$('input[name="theme"]:checked').value, "black");
     assert.ok(old.window.document.documentElement.classList.contains("dark"));
@@ -595,4 +595,60 @@ test("the window opens with no part, and Refresh loads one once it's open", asyn
     assert.equal(app.last().Action, "refresh");
     assert.deepEqual(app.names(), ["P1"]);
     assert.equal(app.$("#part-select").value, "C:\\A.SLDPRT");
+});
+
+test("hidden checked items that develop an error are pruned from selection", async () => {
+    const app = await openWindow({entries: [
+        item("S1", "sheet", 20, {rounding: [0.00254, 0, 0]}),
+        item("P1", "part", 10)
+    ]});
+    // Reduce decimals so S1 has no rounding error, check it, then hide it with the Regular Part filter.
+    app.$("#decimals").value = "1";
+    app.fire(app.$("#decimals"), "input");
+    app.row("S1").cells[0].firstChild.click();
+    assert.equal(app.$("#apply").disabled, false);
+    app.filter("part");
+    // Increase decimals back to 3 on sheet metal while S1 is hidden: S1 now has a rounding error and must be pruned.
+    app.select(app.$("#template-category"), "sheet");
+    app.$("#decimals").value = "3";
+    app.fire(app.$("#decimals"), "input");
+    assert.equal(app.$("#apply").disabled, true);
+    assert.equal(app.$("#selection-count").textContent, "Check the items to apply");
+});
+
+test("invalid shape-specific templates report their error message", async () => {
+    const app = await openWindow({entries: [
+        item("Tube", "weldment", 20, {profile: libraryProfile("ansi inch", "square tube", "2 x 2 x 0.25")})
+    ]});
+    app.select(app.$("#template-category"), "weldment");
+    app.select(app.$("#template-shape"), "square-tube");
+    app.type(app.$("#description"), "{unknown}");
+    assert.match(app.$("#status").textContent, /Check the Weldment templates: .+unknown/i);
+    assert.equal(app.$("#apply").disabled, true);
+});
+
+test("reset to defaults restores shape templates and rejects unsafe preset keys on import", async () => {
+    const app = await openWindow({
+        entries: [item("Tube", "weldment", 20, {profile: libraryProfile("ansi inch", "square tube", "2 x 2 x 0.25")})],
+        respond: message => message.Action === "presetImport"
+            ? {type: "presetFile", requestId: message.RequestId, file: "bad.json",
+                text: JSON.stringify({version: 1, name: "Bad", profiles: {
+                    sheet: {Description: "{type}", Length: "{length}", Decimals: 3, Case: "upper", Units: "imperial"},
+                    weldment: {Description: "{default}", Length: "{length}", Decimals: 3, Case: "upper", Units: "imperial",
+                        ShapeTemplates: JSON.stringify({constructor: {Description: "X", Length: "Y"}})},
+                    part: {Description: "{type}", Length: "{length}", Decimals: 3, Case: "upper", Units: "imperial"}
+                }})}
+            : null
+    });
+    app.select(app.$("#template-category"), "weldment");
+    app.select(app.$("#template-shape"), "square-tube");
+    app.type(app.$("#description"), "CUSTOM TUBE");
+    assert.equal(app.label("Tube"), "CUSTOM TUBE");
+    app.$("#reset").click();
+    assert.equal(app.$("#description").value, "{default}");
+
+    app.$("#open-settings").click();
+    app.$("#preset-import").click();
+    await app.tick();
+    assert.match(app.$("#preset-status").textContent, /not a valid cut-list preset/i);
 });

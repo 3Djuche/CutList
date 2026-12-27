@@ -85,7 +85,7 @@ $("#reset").addEventListener("click", () => {
     const defaults = shared.input.defaults[shared.templateKey];
     shared.input.settings[shared.templateKey] = {...shared.input.settings[shared.templateKey],
         Description: defaults.Description, Length: defaults.Length, Decimals: defaults.Decimals,
-        MetricDecimals: defaults.MetricDecimals};
+        MetricDecimals: defaults.MetricDecimals, ShapeTemplates: defaults.ShapeTemplates ?? ""};
     if (shared.templateKey === "part") {
         Object.assign(shared.input.settings.part, {BoxLabel: defaults.BoxLabel, CylinderLabel: defaults.CylinderLabel});
         for (const [key, control] of Object.entries(shapeLabels)) control.value = shared.input.settings.part[key];
@@ -146,8 +146,17 @@ function refresh() {
 
 function templateError(key) {
     const sample = {type: "", thickness: [], width: [], length: [], quantity: "", gauge: "", callout: "", shape: ""};
-    try { render(shared.input.settings[key].Description, sample, shared.input.settings[key]); render(shared.input.settings[key].Length, sample, shared.input.settings[key]); return ""; }
+    const settings = shared.input.settings[key];
+    try { render(settings.Description, sample, settings); render(settings.Length, sample, settings); }
     catch (error) { return error.message; }
+    if (key === "weldment" || key === "part") {
+        const shapeSample = {...sample, category: key};
+        for (const template of Object.values(shapeTemplates(key))) {
+            try { render(template.Description, shapeSample, settings); render(template.Length, shapeSample, settings); }
+            catch (error) { return error.message; }
+        }
+    }
+    return "";
 }
 
 apply.addEventListener("click", () => {

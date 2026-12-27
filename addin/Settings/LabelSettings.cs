@@ -102,17 +102,35 @@ namespace SheetMetalCutList
                 catch (FormatException) { return null; }
                 catch (ArgumentException) { return null; }
             }
+            private static readonly string[] Categories = { "sheet", "weldment", "part" };
+
+            private static string ReadString(RegistryKey key, string name, string fallback)
+            {
+                return key.GetValue(name) as string ?? fallback;
+            }
+
+            private static int ReadInt(RegistryKey key, string name, int fallback)
+            {
+                object value = key.GetValue(name);
+                return value is int ? (int)value : fallback;
+            }
+
+            private static bool ReadBool(RegistryKey key, string name, bool fallback)
+            {
+                return ReadInt(key, name, fallback ? 1 : 0) != 0;
+            }
+
             public static Dictionary<string, LabelSettings> AllDefaults()
             {
                 var defaults = new Dictionary<string, LabelSettings>();
-                foreach (var category in new[] { "sheet", "weldment", "part" }) defaults.Add(category, Defaults(category));
+                foreach (var category in Categories) defaults.Add(category, Defaults(category));
                 return defaults;
             }
 
             public static Dictionary<string, LabelSettings> LoadAll()
             {
                 var settings = new Dictionary<string, LabelSettings>();
-                foreach (var category in new[] { "sheet", "weldment", "part" })
+                foreach (var category in Categories)
                 {
                     var profile = Defaults(category);
                     using (var key = Registry.CurrentUser.OpenSubKey(Key + "\\" + category) ??
@@ -120,37 +138,37 @@ namespace SheetMetalCutList
                     {
                         if (key != null)
                         {
-                            var saved = (string)key.GetValue("Description", profile.Description);
+                            var saved = ReadString(key, "Description", profile.Description);
                             if (category != "weldment" || key.GetValue("Decimals") != null ||
                                 saved != "{type} {thickness} X {width}")
                                 profile.Description = saved;
-                            profile.DarkMode = (int)key.GetValue("DarkMode", 0) != 0;
+                            profile.DarkMode = ReadBool(key, "DarkMode", false);
                             // Settings saved before themes existed only have DarkMode.
                             var theme = key.GetValue("Theme") as string;
                             profile.Theme = Themes.Contains(theme) ? theme : profile.DarkMode ? "black" : "white";
                             profile.Font = SafeFont(key.GetValue("Font") as string);
-                            profile.WarnOnSave = (int)key.GetValue("WarnOnSave", 1) != 0;
-                            profile.BoxLabel = (string)key.GetValue("BoxLabel", "Box");
-                            profile.CylinderLabel = (string)key.GetValue("CylinderLabel", "Cylinder");
-                            profile.DisplayStyle = (string)key.GetValue("DisplayStyle", "edges");
-                            profile.Shadows = (int)key.GetValue("Shadows", 0) != 0;
-                            profile.Gloss = (int)key.GetValue("Gloss", 0) != 0;
-                            profile.Cartoon = (int)key.GetValue("Cartoon", 0) != 0;
-                            profile.Perspective = (int)key.GetValue("Perspective", 0) != 0;
-                            profile.PartColors = (int)key.GetValue("PartColors", 1) != 0;
-                            profile.Decimals = Math.Max(0, Math.Min(8, (int)key.GetValue("Decimals", 3)));
-                            profile.Length = (string)key.GetValue("Length", profile.Length);
+                            profile.WarnOnSave = ReadBool(key, "WarnOnSave", true);
+                            profile.BoxLabel = ReadString(key, "BoxLabel", "Box");
+                            profile.CylinderLabel = ReadString(key, "CylinderLabel", "Cylinder");
+                            profile.DisplayStyle = ReadString(key, "DisplayStyle", "edges");
+                            profile.Shadows = ReadBool(key, "Shadows", false);
+                            profile.Gloss = ReadBool(key, "Gloss", false);
+                            profile.Cartoon = ReadBool(key, "Cartoon", false);
+                            profile.Perspective = ReadBool(key, "Perspective", false);
+                            profile.PartColors = ReadBool(key, "PartColors", true);
+                            profile.Decimals = Math.Max(0, Math.Min(8, ReadInt(key, "Decimals", 3)));
+                            profile.Length = ReadString(key, "Length", profile.Length);
                             profile.Case = key.GetValue("Case") as string ??
-                                ((int)key.GetValue("Uppercase", 1) != 0 ? "upper" : "title");
-                            profile.KeepCaps = (int)key.GetValue("KeepCaps", 1) != 0;
+                                (ReadBool(key, "Uppercase", true) ? "upper" : "title");
+                            profile.KeepCaps = ReadBool(key, "KeepCaps", true);
                             profile.Units = key.GetValue("Units") as string ?? "imperial";
                             // Settings saved before millimeters had their own decimal places: Decimals set while
                             // metric was chosen was meant for millimeters.
-                            profile.MetricDecimals = Math.Max(0, Math.Min(8, (int)key.GetValue("MetricDecimals",
+                            profile.MetricDecimals = Math.Max(0, Math.Min(8, ReadInt(key, "MetricDecimals",
                                 profile.Units == "metric" ? profile.Decimals : 1)));
-                            profile.LeadingZero = (int)key.GetValue("LeadingZero", 1) != 0;
-                            profile.Fractions = (int)key.GetValue("Fractions", 0) != 0;
-                            profile.FractionDenominator = Math.Max(2, Math.Min(64, (int)key.GetValue("FractionDenominator", 16)));
+                            profile.LeadingZero = ReadBool(key, "LeadingZero", true);
+                            profile.Fractions = ReadBool(key, "Fractions", false);
+                            profile.FractionDenominator = Math.Max(2, Math.Min(64, ReadInt(key, "FractionDenominator", 16)));
                             if (category == "part")
                                 profile.ShapeTemplates = key.GetValue("ShapeTemplates") as string ?? profile.ShapeTemplates;
                             if (category == "weldment")
@@ -158,7 +176,7 @@ namespace SheetMetalCutList
                                 profile.ShapeTemplates = key.GetValue("ShapeTemplates") as string ?? "";
                                 profile.ShapeRules = key.GetValue("ShapeRules") as string ?? "";
                             }
-                            profile.UseGauge = (category == "sheet" || category == "part") && (int)key.GetValue("UseGauge", 0) != 0;
+                            profile.UseGauge = (category == "sheet" || category == "part") && ReadBool(key, "UseGauge", false);
                         }
                     }
                     settings.Add(category, profile);
@@ -170,7 +188,7 @@ namespace SheetMetalCutList
             public static bool WarnOnSaveEnabled()
             {
                 using (var key = Registry.CurrentUser.OpenSubKey(Key + "\\sheet"))
-                    return key == null || (int)key.GetValue("WarnOnSave", 1) != 0;
+                    return key == null || ReadBool(key, "WarnOnSave", true);
             }
 
             public static void SaveShapeRules(string rules)
@@ -181,9 +199,10 @@ namespace SheetMetalCutList
 
             public void Save(string category)
             {
+                if (!Categories.Contains(category)) return;
                 using (var key = Registry.CurrentUser.CreateSubKey(Key + "\\" + category))
                 {
-                    key.SetValue("Description", Description);
+                    key.SetValue("Description", Description ?? "");
                     string theme = Themes.Contains(Theme) ? Theme : DarkMode ? "black" : "white";
                     key.SetValue("Theme", theme);
                     key.SetValue("Font", SafeFont(Font));
@@ -197,9 +216,9 @@ namespace SheetMetalCutList
                     key.SetValue("Cartoon", Cartoon ? 1 : 0, RegistryValueKind.DWord);
                     key.SetValue("Perspective", Perspective ? 1 : 0, RegistryValueKind.DWord);
                     key.SetValue("PartColors", PartColors ? 1 : 0, RegistryValueKind.DWord);
-                    key.SetValue("Decimals", Decimals, RegistryValueKind.DWord);
+                    key.SetValue("Decimals", Math.Max(0, Math.Min(8, Decimals)), RegistryValueKind.DWord);
                     key.SetValue("MetricDecimals", Math.Max(0, Math.Min(8, MetricDecimals)), RegistryValueKind.DWord);
-                    key.SetValue("Length", Length);
+                    key.SetValue("Length", Length ?? "");
                     key.SetValue("Case", Case == "lower" || Case == "title" ? Case : "upper");
                     key.SetValue("KeepCaps", KeepCaps ? 1 : 0, RegistryValueKind.DWord);
                     key.SetValue("Units", Units == "metric" ? "metric" : "imperial");

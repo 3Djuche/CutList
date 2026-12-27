@@ -83,11 +83,11 @@ function renderBatch() {
 
 const batchConfigs = $("#batch-configs");
 async function loadBatch() {
-    if (!shared.input || shared.busy) return;
-    if (shared.templatesInvalid) { setHostStatus("Fix the templates before applying to all open parts.", true); return; }
+    if (!shared.input || shared.busy) return false;
+    if (shared.templatesInvalid) { setHostStatus("Fix the templates before applying to all open parts.", true); return false; }
     batchStatus.textContent = batchConfigs.checked ? "Reading every configuration in SolidWorks..." : "";
     const reply = await finish("batchRead", undefined, undefined, {Settings: null, AllConfigurations: batchConfigs.checked});
-    if (reply?.type !== "batch") return;
+    if (reply?.type !== "batch") return false;
     setHostStatus("");
     batchParts = reply.parts.map(batchSummary);
     batchSelection.clear();
@@ -96,9 +96,13 @@ async function loadBatch() {
     renderBatch();
     labelPage.hidden = true;
     batchPage.hidden = false;
+    return true;
 }
 $("#open-batch").addEventListener("click", () => { batchConfigs.checked = false; loadBatch(); });
-batchConfigs.addEventListener("change", loadBatch);
+batchConfigs.addEventListener("change", async () => {
+    const requested = batchConfigs.checked;
+    if (!(await loadBatch())) batchConfigs.checked = !requested;
+});
 $("#batch-back").addEventListener("click", () => {
     if (shared.busy) return;
     batchPage.hidden = true;

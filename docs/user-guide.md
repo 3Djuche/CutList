@@ -20,10 +20,11 @@ Auto Cut List is a SolidWorks add-in that fills in the **Description** and **Len
 ### Requirements
 
 - 64-bit SolidWorks 2026
+- .NET Framework 4.8 (included with Windows 10/11)
 - Windows with the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (already included in Windows 11)
 - Microsoft Excel, only for **Export to Excel** and **Export to PDF**
 
-The installer uses the SolidWorks API libraries from your own SolidWorks installation.
+SolidWorks' API types are built into the add-in, so the setup program does not ship any SolidWorks files.
 
 ### Install
 
@@ -231,7 +232,7 @@ Open **Settings** from the main window. Click **Back** to return to the cut list
 
 - **Labels:** capitalization, units, leading zeros, inch decimals or fractions, the save warning for out-of-date labels, and Use gauge for sheet metal and regular parts. All apply to every category.
 - **Weldment shapes:** profiles in the open part, shape rules, custom shapes and custom profile libraries (see [Weldment shapes](#weldment-shapes)).
-- **Appearance:** the window theme (White, Off-white, Gray or Black), the window font, and the thumbnail style — Wireframe, Shaded or Shaded with edges, plus Shadows, Glossy lighting, Cartoon and Perspective. These affect only the preview and the Excel thumbnails. In the preview, drag to rotate, scroll to zoom, right-drag (or Shift-drag) to pan, and double-click to reset the view. With the preview selected, the arrow keys rotate, `+` and `-` zoom, and `0` resets.
+- **Appearance:** the window theme (White, Off-white, Gray or Black), the window font, and the thumbnail style — Wireframe, Shaded or Shaded with edges, plus Use the part's SolidWorks colors, Shadows, Glossy lighting, Cartoon and Perspective. These affect only the preview and the Excel thumbnails. In the preview, drag to rotate, scroll to zoom, right-drag (or Shift-drag) to pan, and double-click to reset the view. With the preview selected, the arrow keys rotate, `+` and `-` zoom, and `0` resets.
 - **Template presets:** named sets of templates (including weldment shape templates, shape rules and custom shapes), decimal places, capitalization, units, leading zeros, fractions, the gauge option and shape labels. They don't include parts, Custom items or locks. Presets are stored in the Windows registry with your other settings, for your Windows account.
   - **Save current settings as preset:** type a name and click it. Your current settings are saved too, and the preset becomes the active one. If the name is taken, you're asked before it's replaced.
   - **Load:** applies the selected preset straight away and saves it as your settings.
@@ -242,7 +243,7 @@ Open **Settings** from the main window. Click **Back** to return to the cut list
   - Presets made with an earlier version are moved into the registry automatically the first time the window opens.
 - **Field reference:** the list of template fields, and the text `{shape}` inserts for a box or cylinder.
 
-**Save settings** stores your templates and options without writing labels. Applying labels, and loading or storing a preset, saves them too. Nothing else does, so templates you're only trying out aren't kept when you refresh, export or close the window without saving. **Reset category defaults** restores the current category's original templates and decimal places; it doesn't change capitalization, units, leading zeros, the gauge option or appearance.
+**Save settings** stores your templates and options without writing labels. Applying labels, and loading or storing a preset, saves them too. Nothing else does, so templates you're only trying out aren't kept when you refresh, export or close the window without saving. **Reset to defaults** restores the current category's original templates and decimal places; it doesn't change capitalization, units, leading zeros, the gauge option or appearance.
 
 ![Settings, Labels page](images/settings-labels.png)
 
@@ -266,7 +267,7 @@ Notes:
 - Applying a label replaces a linked `Length` property with plain text, so it will not update if the member changes. The table marks these items with ⚠, and the details pane explains it; check **Keep current Length** to keep the link, or reapply labels after editing the model.
 - `{shape}` describes the stock envelope a Regular Part fits in. Every body is a `Box` unless its envelope is round: a `Cylinder` has a cylindrical face, aligned with a part axis, whose diameter matches the body's size across that axis (a round bar, tube or stepped shaft). Holes, pockets, rounded corners and bosses don't change a Box, and bosses are included in its dimensions. An item whose bodies differ is `Mixed`. You can change the text `{shape}` inserts for a box or cylinder under **Settings > Field reference**; leave one empty to insert nothing.
 
-  A Cylinder is measured across and along its own axis: `{diameter}` is its diameter and `{length}` its length along the axis, even when it's shorter than it is wide. Regular parts have their own Box and Cylinder templates (pick one beside the category in the Templates bar); the Cylinder template starts as `{shape} {diameter} DIA` with `{length}` as Length, which labels a 1 in round bar `RND 1.000 DIA`. Bodies made by a weldment End Cap feature are always plates (thickness by width by length), even round ones.
+  A Cylinder is measured across and along its own axis: `{diameter}` is its diameter and `{length}` its length along the axis, even when it's shorter than it is wide. Regular parts have their own Box and Cylinder templates (pick one beside the category in the Templates bar); the Cylinder template starts as `{shape} {diameter} DIA` with `{length}` as Length, which labels a 1 in round bar `CYLINDER 1.000 DIA` (or e.g. `RND 1.000 DIA` if you change Cylinder's `{shape}` text under Settings > Field reference). Bodies made by a weldment End Cap feature are always plates (thickness by width by length), even round ones.
 
 ## Troubleshooting
 

@@ -433,4 +433,16 @@ thumbnail.addEventListener("keydown", event => {
 });
 window.addEventListener("resize", () => { if (shared.input && shared.focused >= 0) drawThumbnail(shared.input.entries[shared.focused]); });
 
-export { defaultView, drawThumbnail };
+function releasePreviewBuffers(entries) {
+    if (!renderer || !entries) return;
+    const {gl} = renderer;
+    for (const entry of entries) {
+        const shape = geometryCache.get(entry);
+        if (!shape?.buffers) continue;
+        gl.deleteBuffer(shape.buffers.vertices);
+        gl.deleteBuffer(shape.buffers.feature);
+        shape.buffers = null;
+    }
+}
+
+export { defaultView, drawThumbnail, releasePreviewBuffers };

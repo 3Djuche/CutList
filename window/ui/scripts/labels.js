@@ -46,7 +46,12 @@ function computeState(entry, custom, locks, index) {
     const profile = shared.input.settings[entry.category];
     const shape = shapeInfo(entry);
     const partShape = entry.category === "part" && partShapes.some(item => item.key === entry.shape) ? entry.shape : "";
-    const template = custom ?? (shape && shapeTemplates()[shape.family]) ?? (partShape ? shapeTemplates("part")[partShape] : null) ?? profile;
+    const weldTemplates = shape ? shapeTemplates() : null;
+    const partTemplates = partShape ? shapeTemplates("part") : null;
+    const template = custom
+        ?? (weldTemplates && Object.hasOwn(weldTemplates, shape.family) ? weldTemplates[shape.family] : null)
+        ?? (partTemplates && Object.hasOwn(partTemplates, partShape) ? partTemplates[partShape] : null)
+        ?? profile;
     let description, length, error = "";
     try {
         description = locks.Description ? entry.currentDescription ?? "" : render(template.Description, entry, profile);

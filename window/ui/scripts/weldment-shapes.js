@@ -29,7 +29,7 @@ const shapeIcons = {"square-tube": "square-tube.svg", "rect-tube": "rectangular-
 function shapeIcon(key) {
     const image = document.createElement("img");
     image.className = "category-icon colored";
-    image.src = "icons/" + (shapeIcons[key] ?? "weldment.svg");
+    image.src = "icons/" + (Object.hasOwn(shapeIcons, key) ? shapeIcons[key] : "weldment.svg");
     image.alt = "";
     return image;
 }
@@ -66,7 +66,7 @@ function shapeByKey(key) {
     return allShapes().find(shape => shape.key === key) ?? otherShape;
 }
 function shapeLabel(key) {
-    const text = shapeRules.labels?.[key];
+    const text = shapeRules.labels && Object.hasOwn(shapeRules.labels, key) ? shapeRules.labels[key] : undefined;
     return typeof text === "string" ? text : shapeByKey(key).name;
 }
 
@@ -136,6 +136,7 @@ function sizeNumbers(text) {
     const numbers = [];
     for (const match of text.matchAll(/(\d+)\s*[- ]\s*(\d+)\/(\d+)|(\d+)\/(\d+)|(\d*\.\d+|\d+)/g)) {
         const value = match[1] ? Number(match[1]) + match[2] / match[3] : match[4] ? match[4] / match[5] : parseFloat(match[6]);
+        if (!Number.isFinite(value)) continue;
         numbers.push({value, text: match[0].trim()});
     }
     return numbers;
@@ -232,11 +233,12 @@ function shapeInfo(entry) {
 
 function gcd(a, b) { return b ? gcd(b, a % b) : a; }
 function toFraction(value, denominator) {
+    if (!Number.isFinite(value)) return "";
     const sign = value < 0 ? "-" : "";
     let whole = Math.floor(Math.abs(value));
     let numerator = Math.round((Math.abs(value) - whole) * denominator);
     if (numerator === denominator) { whole++; numerator = 0; }
-    if (!numerator) return sign + whole;
+    if (!numerator) return whole ? sign + whole : "0";
     const divisor = gcd(numerator, denominator);
     return sign + (whole ? whole + "-" : "") + numerator / divisor + "/" + denominator / divisor;
 }

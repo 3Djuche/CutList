@@ -1,5 +1,6 @@
 import { $, apply, applyFont, applyTheme, customEntries, gauge, invoke, labelPage, locksByEntry, panel, save, selection, setShared, shapeLabels, shared, sharedCase, status, themeOf, thumbnailOptions, unitModes } from "./state.js";
 import { buildRows, focusEntry } from "./table.js";
+import { releasePreviewBuffers } from "./preview.js";
 import { refresh, setTemplateCategory } from "./templates.js";
 import { loadShapeRules } from "./weldment-shapes.js";
 import { configSelect, initPresets, presetStatus, presets, renderPresets, showConfiguration } from "./presets.js";
@@ -56,6 +57,7 @@ function loadEntries(entries, applied, keepPending = true) {
     if (keepPending) shared.input.entries.forEach((entry, index) => {
         if (!appliedNames.has(entry.name)) pending.set(entry.name, {custom: customEntries[index], locks: locksByEntry[index]});
     });
+    releasePreviewBuffers(shared.input.entries);
     shared.input.entries = entries;
     for (const key of Object.keys(customEntries)) delete customEntries[key];
     for (const key of Object.keys(locksByEntry)) delete locksByEntry[key];

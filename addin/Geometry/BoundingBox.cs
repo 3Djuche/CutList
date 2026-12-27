@@ -100,7 +100,8 @@ namespace SheetMetalCutList
             if (faces == null) return directions;
             foreach (IFace2 face in faces)
             {
-                var surface = (ISurface)face.GetSurface();
+                var surface = face.GetSurface() as ISurface;
+                if (surface == null) continue;
                 double[] direction = null;
                 if (surface.IsPlane()) direction = face.Normal as double[];
                 else if (surface.IsCylinder())

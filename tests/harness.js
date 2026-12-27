@@ -12,9 +12,10 @@ const units = inches => ({
 });
 
 const profile = description => ({
-    Description: description, Length: "{length}", Case: "upper", Units: "imperial", LeadingZero: true, Decimals: 3,
-    UseGauge: false, DarkMode: false, DisplayStyle: "edges", BoxLabel: "Box", CylinderLabel: "Cylinder",
-    Fractions: false, FractionDenominator: 16, ShapeTemplates: "", ShapeRules: ""
+    Description: description, Length: "{length}", Case: "upper", KeepCaps: true, Units: "imperial", LeadingZero: true,
+    Decimals: 3, MetricDecimals: 1, UseGauge: false, DarkMode: false, Theme: "white", PartColors: true, Font: "Segoe UI",
+    DisplayStyle: "edges", BoxLabel: "Box", CylinderLabel: "Cylinder", Fractions: false, FractionDenominator: 16,
+    ShapeTemplates: "", ShapeRules: "", WarnOnSave: true
 });
 
 const defaultLibrary = "C:\\Program Files\\SOLIDWORKS Corp\\SOLIDWORKS\\lang\\english\\weldment profiles";
@@ -65,7 +66,15 @@ async function openWindow({entries, parts, respond, overrides = {}} = {}) {
             if (reply) setTimeout(() => push(reply), 2);
         }
     }}};
-    window.eval(fs.readFileSync(path.join(ui, "settings.js"), "utf8"));
+    const scriptsDir = path.join(ui, "scripts");
+    const main = fs.readFileSync(path.join(scriptsDir, "main.js"), "utf8");
+    const modules = [...main.matchAll(/^import\s+"\.\/([^"]+)";/gm)].map(match => match[1]);
+    const bundle = modules.map(file =>
+        fs.readFileSync(path.join(scriptsDir, file), "utf8")
+            .replace(/^import\s+[^;\n]+;\r?\n?/gm, "")
+            .replace(/^export\s*\{[^}]*\};\r?\n?/gm, "")
+    ).join("\n");
+    window.eval(bundle);
     const $ = selector => window.document.querySelector(selector);
     const $$ = selector => [...window.document.querySelectorAll(selector)];
     const fire = (element, type) => element.dispatchEvent(new window.Event(type, {bubbles: true}));

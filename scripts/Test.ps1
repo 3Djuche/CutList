@@ -23,7 +23,11 @@ $failed = [int]($LASTEXITCODE -ne 0)
 if (Get-Command npm -ErrorAction SilentlyContinue) {
     Push-Location (Join-Path $root 'tests')
     try {
-        if (!(Test-Path -LiteralPath 'node_modules')) { npm install --silent }
+        if (!(Test-Path -LiteralPath 'node_modules')) {
+            if (Test-Path -LiteralPath 'package-lock.json') { npm ci --ignore-scripts --silent }
+            else { npm install --ignore-scripts --silent }
+            if ($LASTEXITCODE) { throw 'Could not install the settings window test dependencies.' }
+        }
         npm test
         if ($LASTEXITCODE) { $failed = 1 }
     }

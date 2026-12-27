@@ -29,8 +29,12 @@ namespace SheetMetalCutList
         // Shown in the window. Keep in step with AssemblyVersion above.
         public const string Version = "1.0.0";
         private const int GroupId = 681205;
+        private const string SharedHostAddinGuid = "{7D4C8E32-4B9A-4D21-9E5F-2A7C1E6B8F41}";
+        private const string CommandTabName = "Rray Tools";
         private ISldWorks app;
         private ICommandManager commands;
+        private int addinCookie;
+        private readonly int[] menuCommandIds = { -1, -1, -1, -1 };
 
         [ComRegisterFunction]
         public static void Register(Type type)
@@ -56,6 +60,7 @@ namespace SheetMetalCutList
         public bool ConnectToSW(object solidWorks, int cookie)
         {
             app = (ISldWorks)solidWorks;
+            addinCookie = cookie;
             try
             {
                 if (!app.SetAddinCallbackInfo2(0, this, cookie))
@@ -64,36 +69,44 @@ namespace SheetMetalCutList
                 if (dispatcher.Handle == IntPtr.Zero)
                     throw new InvalidOperationException("Could not create the add-in's message window.");
                 commands = app.GetCommandManager(cookie);
-                int error = 0;
-                // SolidWorks remembers a command group's layout and, when told to reuse it, rebuilds the menu from that
-                // without the command's icon. The group is a single command with nothing worth keeping, so SolidWorks
-                // is told to build it fresh on every start, icon included.
-                var group = commands.CreateCommandGroup2(GroupId, "Auto Cut List",
-                    "Label cut-list items", "Auto Cut List", -1, true, ref error);
-                if (group == null)
-                    throw new InvalidOperationException("Could not create the command group (" + error + ").");
-
-                // The command's icon, one PNG per size SolidWorks asks for (installed in the icons folder).
-                string iconFolder = Path.Combine(Path.GetDirectoryName(typeof(AddIn).Assembly.Location), "icons");
-                var icons = new[] { 20, 32, 40, 64, 96, 128 }.Select(size =>
-                    Path.Combine(iconFolder, "auto-cut-list_" + size + ".png")).ToArray();
-                bool hasIcons = icons.All(File.Exists);
-                if (hasIcons)
+                RemoveOwnTab((int)swDocumentTypes_e.swDocPART, CommandTabName);
+                if (IsRrayToolsHostInstalled())
                 {
-                    group.IconList = icons;
-                    group.MainIconList = icons;
+                    try { commands.RemoveCommandGroup(GroupId); } catch (Exception) { }
                 }
+                else
+                {
+                    int error = 0;
+                    // SolidWorks remembers a command group's layout and, when told to reuse it, rebuilds the menu from that
+                    // without the command's icon. The group is a single command with nothing worth keeping, so SolidWorks
+                    // is told to build it fresh on every start, icon included.
+                    var group = commands.CreateCommandGroup2(GroupId, "Auto Cut List",
+                        "Label cut-list items", "Auto Cut List", -1, true, ref error);
+                    if (group == null)
+                        throw new InvalidOperationException("Could not create the command group (" + error + ").");
 
-                // SolidWorks only draws a command's icon in its menu when the command group also has a toolbar, so the
-                // command is on both. The toolbar is one of SolidWorks' optional toolbars, off unless the user shows it.
-                var index = group.AddCommandItem2("Label Cut List", -1,
-                    "Set label templates and apply them to the active cut list",
-                    "Label Cut List", hasIcons ? 0 : -1, "LabelCutList", "CanLabel", 1,
-                    (int)(swCommandItemType_e.swMenuItem | swCommandItemType_e.swToolbarItem));
-                group.HasMenu = true;
-                group.HasToolbar = true;
-                if (index < 0 || !group.Activate())
-                    throw new InvalidOperationException("Could not activate the cut-list command.");
+                    // The command's icon, one PNG per size SolidWorks asks for (installed in the icons folder).
+                    string iconFolder = Path.Combine(Path.GetDirectoryName(typeof(AddIn).Assembly.Location), "icons");
+                    var icons = new[] { 20, 32, 40, 64, 96, 128 }.Select(size =>
+                        Path.Combine(iconFolder, "auto-cut-list_" + size + ".png")).ToArray();
+                    bool hasIcons = icons.All(File.Exists);
+                    if (hasIcons)
+                    {
+                        group.IconList = icons;
+                        group.MainIconList = icons;
+                    }
+
+                    // SolidWorks only draws a command's icon in its menu when the command group also has a toolbar, so the
+                    // command is on both. The toolbar is one of SolidWorks' optional toolbars, off unless the user shows it.
+                    var index = group.AddCommandItem2("Label Cut List", -1,
+                        "Set label templates and apply them to the active cut list",
+                        "Label Cut List", hasIcons ? 0 : -1, "LabelCutList", "CanLabel", 1,
+                        (int)(swCommandItemType_e.swMenuItem | swCommandItemType_e.swToolbarItem));
+                    group.HasMenu = true;
+                    group.HasToolbar = true;
+                    if (index < 0 || !group.Activate())
+                        throw new InvalidOperationException("Could not activate the cut-list command.");
+                }
                 try { AttachEvents(); } catch (Exception) { }
                 return true;
             }
@@ -109,14 +122,26 @@ namespace SheetMetalCutList
         {
             if (session != null)
             {
+                session.Ended = true;
                 try { if (!session.Process.HasExited) session.Process.Kill(); } catch (Exception) { }
+                try { if (session.Input != null) session.Input.Dispose(); } catch (Exception) { }
+                try { session.Process.Dispose(); } catch (Exception) { }
                 session = null;
             }
             StopPartWatcher();
             try { DetachEvents(); } catch (Exception) { }
             if (dispatcher != null) { dispatcher.Dispose(); dispatcher = null; }
-            if (commands != null) commands.RemoveCommandGroup(GroupId);
+            RemoveToolsMenuItems();
+            if (commands != null)
+            {
+                try { commands.RemoveCommandGroup(GroupId); } catch (Exception) { }
+                try { Marshal.ReleaseComObject(commands); } catch (Exception) { }
+            }
             commands = null;
+            if (app != null)
+            {
+                try { Marshal.ReleaseComObject(app); } catch (Exception) { }
+            }
             app = null;
             return true;
         }
@@ -125,6 +150,125 @@ namespace SheetMetalCutList
         public int CanLabel()
         {
             return app != null ? 1 : 0;
+        }
+
+        private static bool IsRrayToolsHostInstalled()
+        {
+            try
+            {
+                using (var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\SolidWorks\AddIns\" + SharedHostAddinGuid))
+                    return key != null;
+            }
+            catch { return false; }
+        }
+
+        private void RemoveOwnTab(int documentType, string tabName)
+        {
+            try
+            {
+                var tab = commands != null ? commands.GetCommandTab(documentType, tabName) : null;
+                if (tab != null) commands.RemoveCommandTab(tab);
+            }
+            catch { }
+        }
+
+        private void AddToSharedTab(int documentType, int commandId)
+        {
+            if (commandId == 0) return;
+            var tab = GetOrCreateSharedTab(documentType);
+            if (tab == null) return;
+            var boxes = tab.CommandTabBoxes() as object[];
+            if (boxes != null)
+            {
+                foreach (object boxObj in boxes)
+                {
+                    var box = boxObj as CommandTabBox;
+                    if (box == null) continue;
+                    object idsObj, textObj;
+                    box.GetCommands(out idsObj, out textObj);
+                    var ids = idsObj as int[];
+                    if (ids != null && ids.Contains(commandId)) return;
+                }
+            }
+            tab.AddCommandTabBox().AddCommands(
+                new[] { commandId },
+                new[] { (int)swCommandTabButtonTextDisplay_e.swCommandTabButton_TextBelow });
+        }
+
+        private CommandTab GetOrCreateSharedTab(int documentType)
+        {
+            CommandTab primary = null;
+            var tabs = commands.CommandTabs(documentType) as object[];
+            if (tabs != null)
+            {
+                foreach (object tabObj in tabs)
+                {
+                    var existing = tabObj as CommandTab;
+                    if (existing == null) continue;
+                    if (string.Equals(existing.Name, CommandTabName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (primary == null) primary = existing;
+                        else { try { commands.RemoveCommandTab(existing); } catch { } }
+                    }
+                }
+            }
+            return primary ?? commands.AddCommandTab(documentType, CommandTabName);
+        }
+
+        private void AddToolsMenuItems(string iconPath)
+        {
+            int[] documentTypes =
+            {
+                (int)swDocumentTypes_e.swDocNONE,
+                (int)swDocumentTypes_e.swDocPART,
+                (int)swDocumentTypes_e.swDocASSEMBLY,
+                (int)swDocumentTypes_e.swDocDRAWING
+            };
+            string icon = File.Exists(iconPath) ? iconPath : "";
+            for (int i = 0; i < documentTypes.Length; i++)
+            {
+                int id = app.AddMenuItem4(
+                    documentTypes[i],
+                    addinCookie,
+                    "Auto Cutlist@Rray Tools@&Tools",
+                    -1,
+                    "LabelCutList",
+                    "CanLabel",
+                    "Set label templates and apply them to the active cut list",
+                    icon);
+                if (id <= 0)
+                {
+                    app.AddMenu(documentTypes[i], "Rray Tools@&Tools", -1);
+                    id = app.AddMenuItem4(
+                        documentTypes[i],
+                        addinCookie,
+                        "Auto Cutlist@Rray Tools@&Tools",
+                        -1,
+                        "LabelCutList",
+                        "CanLabel",
+                        "Set label templates and apply them to the active cut list",
+                        icon);
+                }
+                menuCommandIds[i] = id;
+            }
+        }
+
+        private void RemoveToolsMenuItems()
+        {
+            if (app == null) return;
+            int[] documentTypes =
+            {
+                (int)swDocumentTypes_e.swDocNONE,
+                (int)swDocumentTypes_e.swDocPART,
+                (int)swDocumentTypes_e.swDocASSEMBLY,
+                (int)swDocumentTypes_e.swDocDRAWING
+            };
+            for (int i = 0; i < menuCommandIds.Length; i++)
+            {
+                if (menuCommandIds[i] <= 0) continue;
+                try { app.RemoveFromMenu(menuCommandIds[i], documentTypes[i], 0, false); } catch { }
+                menuCommandIds[i] = -1;
+            }
         }
 
         public void LabelCutList()
@@ -210,7 +354,8 @@ namespace SheetMetalCutList
                 if (Dimensions == null) parts.Add("unmeasured");
                 else foreach (var dimension in Dimensions)
                     parts.Add(Math.Round(dimension * MetersPerUnit, 5).ToString(CultureInfo.InvariantCulture));
-                parts.AddRange(new[] { Profile.Size ?? "", Material ?? "", Angle1 ?? "", Angle2 ?? "", Gauge ?? "" });
+                parts.AddRange(new[] { Profile.Size ?? "", Material ?? "", Angle1 ?? "", Angle2 ?? "", Gauge ?? "" }
+                    .Select(part => part.Replace("|", " ")));
                 return String.Join("|", parts);
             }
 

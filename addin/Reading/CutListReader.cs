@@ -31,8 +31,8 @@ namespace SheetMetalCutList
             for (var feature = (IFeature)part.FirstFeature(); feature != null; feature = (IFeature)feature.GetNextFeature())
             {
                 if (feature.GetTypeName2() != "SolidBodyFolder") continue;
-                var folder = (IBodyFolder)feature.GetSpecificFeature2();
-                if (folder.GetAutomaticCutList() && (modified || !HasPopulatedCutList(feature)))
+                var folder = feature.GetSpecificFeature2() as IBodyFolder;
+                if (folder != null && folder.GetAutomaticCutList() && (modified || !HasPopulatedCutList(feature)))
                     folder.UpdateCutList();
             }
 
@@ -44,11 +44,11 @@ namespace SheetMetalCutList
                 {
                     if (item.GetTypeName2() != "CutListFolder") continue;
 
-                    var folder = (IBodyFolder)item.GetSpecificFeature2();
-                    if (folder.GetBodyCount() == 0) continue;
+                    var folder = item.GetSpecificFeature2() as IBodyFolder;
+                    if (folder == null || folder.GetBodyCount() == 0) continue;
 
                     var manager = item.CustomPropertyManager;
-                    var bodies = (object[])folder.GetBodies();
+                    var bodies = (folder.GetBodies() as object[]) ?? new object[0];
                     try
                     {
                         labels.Add(MeasureLabel(part, item.Name, manager, bodies, unit, labels.Count, exact));
@@ -90,14 +90,19 @@ namespace SheetMetalCutList
         private static bool HasPopulatedCutList(IFeature solidBodies)
         {
             for (var item = (IFeature)solidBodies.GetFirstSubFeature(); item != null; item = (IFeature)item.GetNextSubFeature())
-                if (item.GetTypeName2() == "CutListFolder" && ((IBodyFolder)item.GetSpecificFeature2()).GetBodyCount() > 0)
-                    return true;
+            {
+                if (item.GetTypeName2() != "CutListFolder") continue;
+                var folder = item.GetSpecificFeature2() as IBodyFolder;
+                if (folder != null && folder.GetBodyCount() > 0) return true;
+            }
             return false;
         }
 
         private static Label MeasureLabel(IModelDoc2 part, string name, ICustomPropertyManager manager, object[] bodies, IUserUnit unit,
             int index, ExactSizes exact)
         {
+            if (bodies == null || bodies.Length == 0)
+                throw new InvalidOperationException("SolidWorks returned no bodies for " + name + ".");
             string thickness = Read(manager, "Sheet Metal Thickness");
             bool sheet = Array.Exists(bodies, body => ((IBody2)body).IsSheetMetal());
             decimal[] dimensions;
@@ -187,6 +192,7 @@ namespace SheetMetalCutList
         // An item that cannot be measured stays in the list so it can be labeled by hand in Custom.
         private static Label UnmeasuredLabel(string name, ICustomPropertyManager manager, object[] bodies, int index, Exception error)
         {
+            bodies = bodies ?? new object[0];
             string category = "part";
             string callout = "";
             try

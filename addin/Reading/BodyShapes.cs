@@ -78,9 +78,9 @@ namespace SheetMetalCutList
                 if (faces == null) return false;
                 foreach (IFace2 face in faces)
                 {
-                    var surface = (ISurface)face.GetSurface();
-                    if (!surface.IsCylinder()) continue;
-                    var cylinder = (double[])surface.CylinderParams;
+                    var surface = face.GetSurface() as ISurface;
+                    if (surface == null || !surface.IsCylinder()) continue;
+                    var cylinder = surface.CylinderParams as double[];
                     if (cylinder == null || cylinder.Length < 7) continue;
                     double size = 2 * cylinder[6];
                     double tolerance = Math.Max(1e-6, size * 1e-4);
