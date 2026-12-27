@@ -81,7 +81,7 @@ fn run() -> Result<(), String> {
         .read_line(&mut json)
         .map_err(|error| format!("Could not read the cut list from SolidWorks: {error}"))?;
     if json.trim().is_empty() {
-        return Err("No cut-list data was received. Start this window from Tools > Auto Cut List in SolidWorks.".into());
+        return Err("No cut-list data was received. Start this window from Tools > CutList in SolidWorks.".into());
     }
     let input: Value = serde_json::from_str(&json)
         .map_err(|error| format!("The cut-list data from SolidWorks could not be read: {error}"))?;

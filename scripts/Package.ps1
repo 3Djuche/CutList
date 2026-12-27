@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-# Builds the Windows setup program, build\AutoCutList-setup-<version>.exe, from what Build.cmd put in build\.
+# Builds the Windows setup program, build\CutList-setup-<version>.exe, from what Build.cmd put in build\.
 # Needs Inno Setup 6 (free): https://jrsoftware.org/isdl.php, or: winget install JRSoftware.InnoSetup
 $root = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $root 'build'
@@ -9,21 +9,21 @@ foreach ($path in @($dll, $exe)) {
     if (!(Test-Path -LiteralPath $path)) { throw "Missing $path. Run Build.cmd first." }
 }
 
-# One version for everything: tauri.conf.json, Cargo.toml, AutoCutList.cs (Version and AssemblyVersion) and the built DLL.
+# One version for everything: tauri.conf.json, Cargo.toml, CutList.cs (Version and AssemblyVersion) and the built DLL.
 $version = (Get-Content -Raw (Join-Path $root 'window\tauri.conf.json') | ConvertFrom-Json).version
 $cargo = Get-Content -Raw (Join-Path $root 'window\Cargo.toml')
 $cargoMatch = [regex]::Match($cargo, '(?m)^version\s*=\s*"([^"]+)"')
 if (!$cargoMatch.Success -or $cargoMatch.Groups[1].Value -ne $version) {
     throw "Version mismatch: tauri.conf.json says $version but window\Cargo.toml says $($cargoMatch.Groups[1].Value). Make them the same and rebuild."
 }
-$source = Get-Content -Raw (Join-Path $root 'addin\AutoCutList.cs')
+$source = Get-Content -Raw (Join-Path $root 'addin\CutList.cs')
 $match = [regex]::Match($source, 'const string Version = "([^"]+)"')
 if (!$match.Success -or $match.Groups[1].Value -ne $version) {
-    throw "Version mismatch: tauri.conf.json says $version but AutoCutList.cs says $($match.Groups[1].Value). Make them the same and rebuild."
+    throw "Version mismatch: tauri.conf.json says $version but CutList.cs says $($match.Groups[1].Value). Make them the same and rebuild."
 }
 $assemblyMatch = [regex]::Match($source, 'AssemblyVersion\("([^"]+)"\)')
 if (!$assemblyMatch.Success -or $assemblyMatch.Groups[1].Value -ne "$version.0") {
-    throw "Version mismatch: tauri.conf.json says $version but AssemblyVersion in AutoCutList.cs says $($assemblyMatch.Groups[1].Value). Make them the same and rebuild."
+    throw "Version mismatch: tauri.conf.json says $version but AssemblyVersion in CutList.cs says $($assemblyMatch.Groups[1].Value). Make them the same and rebuild."
 }
 
 # The setup program installs only the add-in, never SolidWorks' own interop DLLs, so the add-in must have SolidWorks'
@@ -48,7 +48,7 @@ if (!$compiler) {
     throw 'Inno Setup 6 is not installed. Install it from https://jrsoftware.org/isdl.php (or run: winget install JRSoftware.InnoSetup), then run Package.cmd again.'
 }
 
-& $compiler /Q "/DAppVersion=$version" (Join-Path $root 'installer\AutoCutList.iss')
+& $compiler /Q "/DAppVersion=$version" (Join-Path $root 'installer\CutList.iss')
 if ($LASTEXITCODE) { throw 'Inno Setup could not build the setup program.' }
-$setup = Join-Path $out "AutoCutList-setup-$version.exe"
+$setup = Join-Path $out "CutList-setup-$version.exe"
 Write-Host "Built $setup"

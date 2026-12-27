@@ -1,15 +1,15 @@
-; Auto Cut List for SolidWorks: the Windows setup program.
+; CutList for SolidWorks: the Windows setup program.
 ; Built by scripts\Package.ps1 (Package.cmd) with Inno Setup 6 from the files Build.cmd puts in build\.
 ; Package.ps1 passes the version: /DAppVersion=1.0.0
 
 #ifndef AppVersion
   #define AppVersion "1.0.0"
 #endif
-#define AppName "Auto Cut List"
+#define AppName "CutList"
 ; The add-in's COM GUID, written with "{{" because a single "{" starts an Inno Setup constant.
 #define AddInGuid "{{B0B116CE-FAD5-4B33-9DB0-E1ED77E98884}"
-#define RepoUrl "https://github.com/3Djuche/Auto-Cut-List"
-#define GuideUrl "https://github.com/3Djuche/Auto-Cut-List/blob/main/docs/user-guide.md"
+#define RepoUrl "https://github.com/3Djuche/CutList"
+#define GuideUrl "https://github.com/3Djuche/CutList/blob/main/docs/user-guide.md"
 #define WebView2Url "https://developer.microsoft.com/microsoft-edge/webview2/"
 
 [Setup]
@@ -23,7 +23,7 @@ AppPublisherURL={#RepoUrl}
 AppSupportURL={#RepoUrl}/issues
 AppUpdatesURL={#RepoUrl}/releases
 ; The same folder Install.cmd used, so installing over a script install upgrades it in place.
-DefaultDirName={autopf}\Auto Cut List for SolidWorks
+DefaultDirName={autopf}\CutList for SolidWorks
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
@@ -36,7 +36,7 @@ SetupIconFile=..\icons\app\icon.ico
 UninstallDisplayIcon={app}\cut-list-settings.exe
 UninstallDisplayName={#AppName} for SolidWorks
 OutputDir=..\build
-OutputBaseFilename=AutoCutList-setup-{#AppVersion}
+OutputBaseFilename=CutList-setup-{#AppVersion}
 Compression=lzma2
 SolidCompression=yes
 ; Upgrading while SolidWorks has the add-in loaded: offer to close it rather than fail on a locked file.
@@ -48,11 +48,12 @@ VersionInfoVersion={#AppVersion}
 VersionInfoProductName={#AppName}
 
 [Tasks]
-Name: "startup"; Description: "Load Auto Cut List every time SolidWorks starts"
+Name: "startup"; Description: "Load CutList every time SolidWorks starts"
 
 [InstallDelete]
-; An install made under the add-in's old name, Sheet Metal Cut List. Registering this copy takes over its registration.
+; Installs made under the add-in's old names. Registering this copy takes over its registration.
 Type: filesandordirs; Name: "{commonpf64}\Sheet Metal Cut List for SolidWorks"
+Type: files; Name: "{app}\icons\auto-cut-list_*.png"
 ; SolidWorks interop DLLs left by earlier script installs; this build has SolidWorks' API types built in.
 Type: files; Name: "{app}\SolidWorks.Interop.*.dll"
 
@@ -69,14 +70,14 @@ Source: "..\docs\ICON-CREDITS.md"; DestDir: "{app}"; Flags: ignoreversion
 Root: HKCU; Subkey: "Software\SolidWorks\AddInsStartup\{#AddInGuid}"; ValueType: dword; ValueName: ""; ValueData: 1; Tasks: startup; Flags: uninsdeletekey
 
 [Icons]
-Name: "{group}\Auto Cut List user guide"; Filename: "{#GuideUrl}"
-Name: "{group}\Uninstall Auto Cut List"; Filename: "{uninstallexe}"
+Name: "{group}\CutList user guide"; Filename: "{#GuideUrl}"
+Name: "{group}\Uninstall CutList"; Filename: "{uninstallexe}"
 
 [Run]
 Filename: "{#GuideUrl}"; Description: "Open the user guide"; Flags: postinstall shellexec skipifsilent unchecked nowait
 
 [Messages]
-FinishedLabel=Auto Cut List is installed. Open SolidWorks and choose Tools > Auto Cut List > Label Cut List.%n%nIf it isn't there, check Auto Cut List under Tools > Add-Ins.
+FinishedLabel=CutList is installed. Open SolidWorks and choose Tools > CutList > Label Cut List.%n%nIf it isn't there, check CutList under Tools > Add-Ins.
 
 [Code]
 const
@@ -127,7 +128,7 @@ var
 begin
   Result := SolidWorksClosed('installing');
   if Result and not HasWebView2() then
-    case SuppressibleMsgBox('Auto Cut List''s window needs the Microsoft Edge WebView2 Runtime, which isn''t installed on this PC.' + #13#10#13#10 +
+    case SuppressibleMsgBox('CutList''s window needs the Microsoft Edge WebView2 Runtime, which isn''t installed on this PC.' + #13#10#13#10 +
         'Click Yes to open Microsoft''s download page (install the Evergreen Runtime, then run this setup again), ' +
         'No to install anyway, or Cancel to stop.', mbConfirmation, MB_YESNOCANCEL, IDNO) of
       IDYES:
@@ -155,7 +156,7 @@ begin
     if not Exec(RegAsm(), '"' + ExpandConstant('{app}\SheetMetalCutList.dll') + '" /codebase /silent', '', SW_HIDE,
         ewWaitUntilTerminated, Code) or (Code <> 0) then
     begin
-      ErrorText := 'Auto Cut List was copied, but registering it with SolidWorks failed (code ' + IntToStr(Code) + '). ' +
+      ErrorText := 'CutList was copied, but registering it with SolidWorks failed (code ' + IntToStr(Code) + '). ' +
         'Make sure the .NET Framework 4.8 is installed, then run this setup again.';
       if not WizardSilent() then
         MsgBox(ErrorText, mbError, MB_OK);

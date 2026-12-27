@@ -16,7 +16,7 @@ using SolidWorks.Interop.swconst;
 using SolidWorks.Interop.swpublished;
 
 [assembly: ComVisible(false)]
-[assembly: AssemblyTitle("Auto Cut List")]
+[assembly: AssemblyTitle("CutList")]
 [assembly: AssemblyVersion("1.0.0.0")]
 
 namespace SheetMetalCutList
@@ -42,10 +42,10 @@ namespace SheetMetalCutList
             using (var key = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\SOLIDWORKS\AddIns\" + type.GUID.ToString("B")))
             {
                 key.SetValue("", 0, RegistryValueKind.DWord);
-                key.SetValue("Title", "Auto Cut List");
+                key.SetValue("Title", "CutList");
                 key.SetValue("Description", "Label sheet-metal, weldment and solid-body cut-list items.");
                 // Shown next to the add-in in Tools > Add-Ins. The setup program (and Install.ps1) copies the icons before registering.
-                string icon = Path.Combine(Path.GetDirectoryName(type.Assembly.Location), "icons", "auto-cut-list_16.png");
+                string icon = Path.Combine(Path.GetDirectoryName(type.Assembly.Location), "icons", "cutlist_16.png");
                 if (File.Exists(icon)) key.SetValue("Icon Path", icon);
             }
         }
@@ -80,15 +80,15 @@ namespace SheetMetalCutList
                     // SolidWorks remembers a command group's layout and, when told to reuse it, rebuilds the menu from that
                     // without the command's icon. The group is a single command with nothing worth keeping, so SolidWorks
                     // is told to build it fresh on every start, icon included.
-                    var group = commands.CreateCommandGroup2(GroupId, "Auto Cut List",
-                        "Label cut-list items", "Auto Cut List", -1, true, ref error);
+                    var group = commands.CreateCommandGroup2(GroupId, "CutList",
+                        "Label cut-list items", "CutList", -1, true, ref error);
                     if (group == null)
                         throw new InvalidOperationException("Could not create the command group (" + error + ").");
 
                     // The command's icon, one PNG per size SolidWorks asks for (installed in the icons folder).
                     string iconFolder = Path.Combine(Path.GetDirectoryName(typeof(AddIn).Assembly.Location), "icons");
                     var icons = new[] { 20, 32, 40, 64, 96, 128 }.Select(size =>
-                        Path.Combine(iconFolder, "auto-cut-list_" + size + ".png")).ToArray();
+                        Path.Combine(iconFolder, "cutlist_" + size + ".png")).ToArray();
                     bool hasIcons = icons.All(File.Exists);
                     if (hasIcons)
                     {
@@ -230,7 +230,7 @@ namespace SheetMetalCutList
                 int id = app.AddMenuItem4(
                     documentTypes[i],
                     addinCookie,
-                    "Auto Cutlist@Rray Tools@&Tools",
+                    "CutList@Rray Tools@&Tools",
                     -1,
                     "LabelCutList",
                     "CanLabel",
@@ -242,7 +242,7 @@ namespace SheetMetalCutList
                     id = app.AddMenuItem4(
                         documentTypes[i],
                         addinCookie,
-                        "Auto Cutlist@Rray Tools@&Tools",
+                        "CutList@Rray Tools@&Tools",
                         -1,
                         "LabelCutList",
                         "CanLabel",

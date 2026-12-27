@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $root = Split-Path -Parent $PSScriptRoot
-$source = [Drawing.Image]::FromFile((Join-Path $root 'icons/app/auto-cut-list.png'))
+$source = [Drawing.Image]::FromFile((Join-Path $root 'icons/app/cutlist.png'))
 $sizes = @(16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
 $frames = @()
 try {
@@ -24,7 +24,7 @@ try {
             $bytes = $stream.ToArray()
             $frames += [pscustomobject]@{ Size = $size; Bytes = $bytes }
             if ($size -in @(16, 20, 32, 40, 64, 96, 128)) {
-                [IO.File]::WriteAllBytes((Join-Path $root "icons/addin/auto-cut-list_$size.png"), $bytes)
+                [IO.File]::WriteAllBytes((Join-Path $root "icons/addin/cutlist_$size.png"), $bytes)
             }
         } finally { $stream.Dispose(); $graphics.Dispose(); $bitmap.Dispose() }
     }

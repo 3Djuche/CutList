@@ -161,7 +161,7 @@ $("#cancel").addEventListener("click", () => invoke("cancel"));
 
 invoke("read_settings").then(data => {
     shared.input = data;
-    $("#app-version").textContent = data.version ? "Auto Cut List " + data.version : "Auto Cut List";
+    $("#app-version").textContent = data.version ? "CutList " + data.version : "CutList";
     renderParts(data.parts, data.part, data.partTitle);
     showConfiguration(data);
     setShared("Case", sharedCase(data.settings.sheet));

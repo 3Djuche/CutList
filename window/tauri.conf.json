@@ -1,5 +1,5 @@
 {
-  "productName": "Auto Cut List",
+  "productName": "CutList",
   "version": "1.0.0",
   "identifier": "com.sheetmetalcutlist.settings",
   "build": {
@@ -9,7 +9,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Auto Cut List",
+        "title": "CutList",
         "width": 1000,
         "height": 700,
         "minWidth": 720,
