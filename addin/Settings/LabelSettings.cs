@@ -7,15 +7,53 @@ using System.Web.Script.Serialization;
 using Microsoft.Win32;
 using SolidWorks.Interop.sldworks;
 
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     // Label templates and window options per category (sheet, weldment, part), kept in the registry under
-    // HKCU\Software\SheetMetalCutList\Settings, plus a cut-list item's own custom templates.
+    // HKCU\Software\RRay\CutList\Settings, plus a cut-list item's own custom templates.
     public sealed partial class AddIn
     {
+        internal static void MigrateRegistryTreeIfNeeded(string legacyPath, string newPath)
+        {
+            try
+            {
+                using (var existing = Registry.CurrentUser.OpenSubKey(newPath))
+                {
+                    if (existing != null && (existing.ValueCount > 0 || existing.SubKeyCount > 0)) return;
+                }
+                using (var legacy = Registry.CurrentUser.OpenSubKey(legacyPath))
+                {
+                    if (legacy == null) return;
+                    CopyRegistryTree(legacy, newPath);
+                }
+            }
+            catch (Exception) { }
+        }
+
+        private static void CopyRegistryTree(RegistryKey source, string destPath)
+        {
+            using (var dest = Registry.CurrentUser.CreateSubKey(destPath))
+            {
+                if (dest == null) return;
+                foreach (var name in source.GetValueNames())
+                {
+                    var val = source.GetValue(name);
+                    if (val != null) dest.SetValue(name, val, source.GetValueKind(name));
+                }
+                foreach (var subName in source.GetSubKeyNames())
+                {
+                    using (var sub = source.OpenSubKey(subName))
+                    {
+                        if (sub != null) CopyRegistryTree(sub, destPath + "\\" + subName);
+                    }
+                }
+            }
+        }
+
         private sealed class LabelSettings
         {
-            private const string Key = @"Software\SheetMetalCutList\Settings";
+            private const string Key = @"Software\RRay\CutList\Settings";
+            private const string LegacyKey = @"Software\SheetMetalCutList\Settings";
             private static LabelSettings Defaults(string category)
             {
                 return new LabelSettings {
@@ -129,6 +167,7 @@ namespace SheetMetalCutList
 
             public static Dictionary<string, LabelSettings> LoadAll()
             {
+                MigrateRegistryTreeIfNeeded(LegacyKey, Key);
                 var settings = new Dictionary<string, LabelSettings>();
                 foreach (var category in Categories)
                 {
@@ -187,6 +226,7 @@ namespace SheetMetalCutList
             // Answers to the custom-library prompt are saved straight away (with the shape rules as last saved).
             public static bool WarnOnSaveEnabled()
             {
+                MigrateRegistryTreeIfNeeded(LegacyKey, Key);
                 using (var key = Registry.CurrentUser.OpenSubKey(Key + "\\sheet"))
                     return key == null || ReadBool(key, "WarnOnSave", true);
             }

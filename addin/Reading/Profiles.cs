@@ -9,7 +9,7 @@ using System.Text.RegularExpressions;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     // Weldment profiles: where a member's profile came from, profile libraries, and the default callout.
     public sealed partial class AddIn

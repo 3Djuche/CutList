@@ -30,5 +30,5 @@ asks for it, in the README.
 | `icons/window/round-bar.svg` | Round bar shape | | | |
 | `icons/window/folder.svg` | Regular Part category | | | |
 
-The program icon (`icons/app/auto-cut-list.png`, rendered to `icons/app/icon.ico` and
+The program icon (`icons/app/cutlist.png`, rendered to `icons/app/icon.ico` and
 `icons/addin/*.png` by `scripts/Generate-Icons.ps1`) is original artwork made for this project.

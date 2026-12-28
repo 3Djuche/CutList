@@ -1,5 +1,5 @@
 {
-  "name": "auto-cut-list-tests",
+  "name": "rray-cutlist-tests",
   "private": true,
   "description": "Tests for the Auto Cut List window, run against a simulated add-in.",
   "scripts": {

@@ -3,8 +3,8 @@ $ErrorActionPreference = 'Stop'
 # Needs Inno Setup 6 (free): https://jrsoftware.org/isdl.php, or: winget install JRSoftware.InnoSetup
 $root = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $root 'build'
-$dll = Join-Path $out 'SheetMetalCutList.dll'
-$exe = Join-Path $out 'cut-list-settings.exe'
+$dll = Join-Path $out 'RRay.CutList.dll'
+$exe = Join-Path $out 'rray-cutlist.exe'
 foreach ($path in @($dll, $exe)) {
     if (!(Test-Path -LiteralPath $path)) { throw "Missing $path. Run Build.cmd first." }
 }

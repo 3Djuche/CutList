@@ -1,4 +1,4 @@
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     // Which label fields the user locked on a cut-list item, stored in its CutListLabelerLocks property.
     public sealed partial class AddIn

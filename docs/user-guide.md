@@ -1,6 +1,6 @@
 # Auto Cut List user guide
 
-Auto Cut List is a SolidWorks add-in that fills in the **Description** and **Length** properties of every cut-list item in a part, using templates you control. It sorts each item into **Sheet Metal**, **Weldment** or **Regular Part**, measures it, and builds its labels from that category's templates. You review every change before anything is written to the part.
+CutList is a SolidWorks add-in that fills in the **Description** and **Length** properties of every cut-list item in a part, using templates you control. It sorts each item into **Sheet Metal**, **Weldment** or **Regular Part**, measures it, and builds its labels from that category's templates. You review every change before anything is written to the part.
 
 ## Contents
 
@@ -28,12 +28,12 @@ SolidWorks' API types are built into the add-in, so the setup program does not s
 
 ### Install
 
-1. Download **AutoCutList-setup-<version>.exe** from the [latest release](https://github.com/3Djuche/Auto-Cut-List/releases/latest).
+1. Download **CutList-setup-<version>.exe** from the [latest release](https://github.com/3Djuche/CutList/releases/latest).
 2. Save your work and close SolidWorks, then run the setup program and approve the administrator prompt. The files aren't code-signed, so Windows SmartScreen may warn about an unrecognized app; choose **More info > Run anyway**.
 3. Leave **Load Auto Cut List every time SolidWorks starts** checked (or check **Auto Cut List** under **Tools > Add-Ins** later).
 4. Open SolidWorks and choose **Tools > Auto Cut List > Label Cut List**.
 
-The add-in is installed to `C:\Program Files\Auto Cut List for SolidWorks`. Installing needs administrator rights; where users don't have them, IT can install it silently with `AutoCutList-setup-<version>.exe /VERYSILENT`. To upgrade, run the new version's setup program; your templates and presets are kept. An earlier version installed with Install.cmd, or under the add-in's old name, Sheet Metal Cut List, is replaced.
+The add-in is installed to `C:\Program Files\Auto Cut List for SolidWorks`. Installing needs administrator rights; where users don't have them, IT can install it silently with `CutList-setup-<version>.exe /VERYSILENT`. To upgrade, run the new version's setup program; your templates and presets are kept. An earlier version installed with Install.cmd, or under the add-in's old name, Sheet Metal Cut List, is replaced.
 
 To uninstall, close SolidWorks and remove **Auto Cut List** under Windows **Settings > Apps > Installed apps**. Your templates and presets stay in your Windows profile, ready for a reinstall.
 
@@ -275,4 +275,4 @@ Notes:
 - **"No populated cut-list entries."** Update the cut list in SolidWorks and try again.
 - **The window opens empty.** No part was active when you opened it. Open a part in SolidWorks and click **Refresh**, or choose one from the Part list.
 - **Labels show a template error instead of a size.** The label needs more decimal places than SolidWorks stores for that size. Use fewer decimal places, or raise the part's in SolidWorks (Document Properties > Units).
-- **Auto Cut List isn't in the Tools menu.** Check **Auto Cut List** under **Tools > Add-Ins** (and **Start Up** to load it every time).
+- **CutList isn't in the Tools menu.** Check **Auto Cut List** under **Tools > Add-Ins** (and **Start Up** to load it every time).

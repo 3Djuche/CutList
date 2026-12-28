@@ -9,7 +9,7 @@ if (-not [Environment]::Is64BitProcess) { throw 'Run this script from 64-bit Pow
 if (Get-Process SLDWORKS -ErrorAction SilentlyContinue) {
     throw 'Save your work and close SolidWorks before installing or uninstalling.'
 }
-if (Get-Process cut-list-settings -ErrorAction SilentlyContinue) {
+if (Get-Process rray-cutlist, cut-list-settings -ErrorAction SilentlyContinue) {
     throw 'Close the CutList settings window before installing or uninstalling.'
 }
 
@@ -19,17 +19,22 @@ $oldDestinations = @(
     (Join-Path $env:ProgramFiles 'Auto Cut List for SolidWorks'),
     (Join-Path $env:ProgramFiles 'Sheet Metal Cut List for SolidWorks')
 )
-$dll = Join-Path $destination 'SheetMetalCutList.dll'
+$dll = Join-Path $destination 'RRay.CutList.dll'
 $regAsm = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\RegAsm.exe'
-$uiName = 'cut-list-settings.exe'
+$uiName = 'rray-cutlist.exe'
+$legacyFiles = @('SheetMetalCutList.dll', 'cut-list-settings.exe')
 $interop = @('sldworks', 'swconst', 'swpublished') | ForEach-Object { "SolidWorks.Interop.$_.dll" }
+$inprocKey = 'Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CLSID\{B0B116CE-FAD5-4B33-9DB0-E1ED77E98884}\InprocServer32'
 
 if ($Uninstall) {
-    $registered = @($dll) + ($oldDestinations | ForEach-Object { Join-Path $_ 'SheetMetalCutList.dll' }) |
+    $registered = @($dll, (Join-Path $destination 'SheetMetalCutList.dll')) + ($oldDestinations | ForEach-Object { Join-Path $_ 'SheetMetalCutList.dll' }) |
         Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if ($registered) {
         & $regAsm $registered /unregister
         if ($LASTEXITCODE -ne 0) { throw "Unregistration failed ($LASTEXITCODE)." }
+    }
+    if (Test-Path -LiteralPath $inprocKey) {
+        Get-ChildItem -LiteralPath $inprocKey -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     }
     foreach ($folder in (@($destination) + $oldDestinations)) {
         $iconFolder = Join-Path $folder 'icons'
@@ -38,7 +43,7 @@ if ($Uninstall) {
             Get-ChildItem -LiteralPath $iconFolder -Filter 'auto-cut-list_*.png' -File | Remove-Item
             if (-not (Get-ChildItem -LiteralPath $iconFolder -Force)) { Remove-Item -LiteralPath $iconFolder }
         }
-        foreach ($name in ($interop + $uiName + 'SheetMetalCutList.dll')) {
+        foreach ($name in ($interop + $uiName + 'RRay.CutList.dll' + $legacyFiles)) {
             $path = Join-Path $folder $name
             if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
         }
@@ -50,7 +55,7 @@ if ($Uninstall) {
 
 # Installs what Build.cmd put in build\, and the menu icons from icons\addin.
 $root = Split-Path -Parent $PSScriptRoot
-$source = Join-Path $root 'build\SheetMetalCutList.dll'
+$source = Join-Path $root 'build\RRay.CutList.dll'
 $ui = Join-Path $root "build\$uiName"
 foreach ($path in @($source, $ui, $regAsm)) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Required file missing: $path (run Build.cmd first)" }
@@ -78,7 +83,7 @@ foreach ($oldDestination in $oldDestinations) {
             Get-ChildItem -LiteralPath $oldIcons -Filter 'auto-cut-list_*.png' -File | Remove-Item
             if (-not (Get-ChildItem -LiteralPath $oldIcons -Force)) { Remove-Item -LiteralPath $oldIcons }
         }
-        foreach ($name in ($interop + $uiName + 'SheetMetalCutList.dll')) {
+        foreach ($name in ($interop + $uiName + 'RRay.CutList.dll' + $legacyFiles)) {
             $path = Join-Path $oldDestination $name
             if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
         }
@@ -86,6 +91,10 @@ foreach ($oldDestination in $oldDestinations) {
     }
 }
 New-Item -ItemType Directory -Path $destination -Force | Out-Null
+foreach ($name in $legacyFiles) {
+    $path = Join-Path $destination $name
+    if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
+}
 foreach ($name in $interop) {
     $path = Join-Path $destination $name
     if (($referenced -notcontains $name) -and (Test-Path -LiteralPath $path)) { Remove-Item -LiteralPath $path }

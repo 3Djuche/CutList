@@ -45,18 +45,18 @@ From the repository folder, double-click **Build.cmd**, or run:
 .\scripts\Build.ps1
 ```
 
-Either way, this builds `SheetMetalCutList.dll` and `cut-list-settings.exe` into the `build` folder (Build.cmd also saves its output to `build\build.log`). Pass `-SolidWorksDirectory` if SolidWorks is not in the default folder.
+Either way, this builds `RRay.CutList.dll` and `rray-cutlist.exe` into the `build` folder (Build.cmd also saves its output to `build\build.log`). Pass `-SolidWorksDirectory` if SolidWorks is not in the default folder.
 
 To try a build on your own PC, run **Install.cmd** (it installs straight from `build`; `.\scripts\Install.ps1 -Uninstall` from an administrator PowerShell removes it). To make the setup program for a release, install [Inno Setup 6](https://jrsoftware.org/isdl.php) (`winget install JRSoftware.InnoSetup`) and double-click **Package.cmd**: it builds `build\CutList-setup-<version>.exe` from the latest build. The version comes from `window/tauri.conf.json` and must match `Version` in `addin/CutList.cs`.
 
-SolidWorks' API types are built into `SheetMetalCutList.dll`, so it doesn't depend on one SolidWorks version's interop DLLs. If the compiler can't do that, Build warns and references them instead, and Install.ps1 copies just the ones the add-in needs. Package.cmd refuses such a build, since the setup program never includes SolidWorks' own files.
+SolidWorks' API types are built into `RRay.CutList.dll`, so it doesn't depend on one SolidWorks version's interop DLLs. If the compiler can't do that, Build warns and references them instead, and Install.ps1 copies just the ones the add-in needs. Package.cmd refuses such a build, since the setup program never includes SolidWorks' own files.
 
 **Repository layout.**
 
 | Folder | What's in it |
 |---|---|
 | (top) | `Build.cmd`, `Test.cmd`, `Install.cmd` and `Package.cmd` (double-click these) and this README |
-| `addin/` | The SolidWorks add-in (`CutList.cs`, with request and data classes in `Contracts/` Win32 calls in `Process/`, solid-body box fitting in `Geometry/`, the Excel/PDF export in `Export/`, saved settings and presets in `Settings/`, reading and measuring parts in `Reading/`, writing labels, undo and tree order in `Writing/`, the stale-label warnings in `Watching/`, and the link to the settings window in `Session/`; built as `SheetMetalCutList.dll`, the name SolidWorks registered it under) |
+| `addin/` | The SolidWorks add-in (`CutList.cs`, with request and data classes in `Contracts/` Win32 calls in `Process/`, solid-body box fitting in `Geometry/`, the Excel/PDF export in `Export/`, saved settings and presets in `Settings/`, reading and measuring parts in `Reading/`, writing labels, undo and tree order in `Writing/`, the stale-label warnings in `Watching/`, and the link to the settings window in `Session/`; built as `RRay.CutList.dll`, the name SolidWorks registered it under) |
 | `window/` | The settings window: the Tauri program (`src/`, `Cargo.toml`, `tauri.conf.json`) and its page (`ui/`: `index.html`, `style.css`, and the page's scripts in `ui/scripts/`: JavaScript modules, started from `main.js`) |
 | `icons/window/` | The window's icons (toolbar, categories, shapes, busy pointer) |
 | `icons/app/` | The program icon: `cutlist.png` (master artwork) and `icon.ico` (window and .exe). Regenerate the ICO and add-in PNG sizes with `scripts/Generate-Icons.ps1`. |
@@ -73,7 +73,7 @@ SolidWorks' API types are built into `SheetMetalCutList.dll`, so it doesn't depe
 
 Double-click **Test.cmd** (or run `.\scripts\Test.ps1`) after building. Neither set of tests needs SolidWorks.
 
-- **Add-in tests** (`tests/AddInTests.cs`): compiled with the same .NET Framework compiler and run against `build\SheetMetalCutList.dll`. They cover the add-in's logic that doesn't need SolidWorks: reading lengths, rounding, matching exact flat-pattern sizes to SolidWorks' rounded values, the out-of-date comparison, the body-fitting geometry, request numbering in replies, and which requests save settings.
+- **Add-in tests** (`tests/AddInTests.cs`): compiled with the same .NET Framework compiler and run against `build\RRay.CutList.dll`. They cover the add-in's logic that doesn't need SolidWorks: reading lengths, rounding, matching exact flat-pattern sizes to SolidWorks' rounded values, the out-of-date comparison, the body-fitting geometry, request numbering in replies, and which requests save settings.
 - **Window tests** (`tests/*.test.js`): the settings window against a simulated add-in. They need [Node.js](https://nodejs.org) 20 or later and are skipped without it. To run them on their own: `cd tests`, `npm install`, `npm test`.
 
 What only SolidWorks can do (measuring bodies, writing properties, switching configurations, events) is checked in SolidWorks.

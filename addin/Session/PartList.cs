@@ -12,7 +12,7 @@ using Microsoft.Win32;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     public sealed partial class AddIn
     {

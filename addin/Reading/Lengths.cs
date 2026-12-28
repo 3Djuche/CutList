@@ -9,7 +9,7 @@ using System.Text.RegularExpressions;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     // Cut lengths: SolidWorks' own cut length and length text typed into the Length property.
     public sealed partial class AddIn

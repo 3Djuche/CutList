@@ -1,7 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     // Win32 calls the add-in makes to bring the settings window forward and to parent its dialogs.
     public sealed partial class AddIn

@@ -33,7 +33,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 WizardStyle=modern
 SetupIconFile=..\icons\app\icon.ico
-UninstallDisplayIcon={app}\cut-list-settings.exe
+UninstallDisplayIcon={app}\rray-cutlist.exe
 UninstallDisplayName={#AppName} for SolidWorks
 OutputDir=..\build
 OutputBaseFilename=CutList-setup-{#AppVersion}
@@ -54,12 +54,14 @@ Name: "startup"; Description: "Load CutList every time SolidWorks starts"
 ; Installs made under the add-in's old names. Registering this copy takes over its registration.
 Type: filesandordirs; Name: "{commonpf64}\Sheet Metal Cut List for SolidWorks"
 Type: files; Name: "{app}\icons\auto-cut-list_*.png"
+Type: files; Name: "{app}\SheetMetalCutList.dll"
+Type: files; Name: "{app}\cut-list-settings.exe"
 ; SolidWorks interop DLLs left by earlier script installs; this build has SolidWorks' API types built in.
 Type: files; Name: "{app}\SolidWorks.Interop.*.dll"
 
 [Files]
-Source: "..\build\SheetMetalCutList.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\build\cut-list-settings.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build\RRay.CutList.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build\rray-cutlist.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\icons\addin\*.png"; DestDir: "{app}\icons"; Flags: ignoreversion
 Source: "..\LICENSE-MIT"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE-APACHE"; DestDir: "{app}"; Flags: ignoreversion
@@ -153,7 +155,8 @@ var
 begin
   if CurStep = ssPostInstall then
   begin
-    if not Exec(RegAsm(), '"' + ExpandConstant('{app}\SheetMetalCutList.dll') + '" /codebase /silent', '', SW_HIDE,
+    RegDeleteKeyIncludingSubkeys(HKEY_LOCAL_MACHINE, 'SOFTWARE\Classes\CLSID\{B0B116CE-FAD5-4B33-9DB0-E1ED77E98884}\InprocServer32');
+    if not Exec(RegAsm(), '"' + ExpandConstant('{app}\RRay.CutList.dll') + '" /codebase /silent', '', SW_HIDE,
         ewWaitUntilTerminated, Code) or (Code <> 0) then
     begin
       ErrorText := 'CutList was copied, but registering it with SolidWorks failed (code ' + IntToStr(Code) + '). ' +
@@ -182,7 +185,7 @@ var
 begin
   if CurUninstallStep = usUninstall then
   begin
-    DllPath := ExpandConstant('{app}\SheetMetalCutList.dll');
+    DllPath := ExpandConstant('{app}\RRay.CutList.dll');
     if FileExists(DllPath) then
       Exec(RegAsm(), '"' + DllPath + '" /unregister /silent', '', SW_HIDE,
         ewWaitUntilTerminated, Code);

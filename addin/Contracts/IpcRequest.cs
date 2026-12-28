@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     // A request from the settings window: one line of JSON on its standard output.
     public sealed partial class AddIn

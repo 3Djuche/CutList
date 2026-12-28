@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     // Plain 3D vector math for the box fitting. Touches nothing in SolidWorks.
     public sealed partial class AddIn

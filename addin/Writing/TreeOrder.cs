@@ -7,7 +7,7 @@ using System.Text;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     // Reordering cut-list items in the FeatureManager tree to match the window's sort.
     public sealed partial class AddIn

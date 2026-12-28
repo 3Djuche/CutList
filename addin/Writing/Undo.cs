@@ -7,7 +7,7 @@ using System.Text;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     // Undo last apply: what each Apply changed, and putting it back.
     public sealed partial class AddIn

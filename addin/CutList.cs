@@ -19,10 +19,11 @@ using SolidWorks.Interop.swpublished;
 [assembly: AssemblyTitle("CutList")]
 [assembly: AssemblyVersion("1.0.0.0")]
 
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     [Guid("B0B116CE-FAD5-4B33-9DB0-E1ED77E98884")]
     [ComVisible(true)]
+    [ProgId("RRay.CutList.Addin")]
     [ClassInterface(ClassInterfaceType.AutoDispatch)]
     public sealed partial class AddIn : ISwAddin
     {
@@ -30,7 +31,7 @@ namespace SheetMetalCutList
         public const string Version = "1.0.0";
         private const int GroupId = 681205;
         private const string SharedHostAddinGuid = "{7D4C8E32-4B9A-4D21-9E5F-2A7C1E6B8F41}";
-        private const string CommandTabName = "Rray Tools";
+        private const string CommandTabName = "RRay Tools";
         private ISldWorks app;
         private ICommandManager commands;
         private int addinCookie;
@@ -69,7 +70,7 @@ namespace SheetMetalCutList
                 if (dispatcher.Handle == IntPtr.Zero)
                     throw new InvalidOperationException("Could not create the add-in's message window.");
                 commands = app.GetCommandManager(cookie);
-                if (IsRrayToolsHostActive())
+                if (IsRRayToolsHostActive())
                 {
                     try { commands.RemoveCommandGroup(GroupId); } catch (Exception) { }
                 }
@@ -151,7 +152,7 @@ namespace SheetMetalCutList
             return app != null ? 1 : 0;
         }
 
-        private bool IsRrayToolsHostActive()
+        private bool IsRRayToolsHostActive()
         {
             try
             {
@@ -237,7 +238,7 @@ namespace SheetMetalCutList
                 int id = app.AddMenuItem4(
                     documentTypes[i],
                     addinCookie,
-                    "CutList@Rray Tools@&Tools",
+                    "CutList@RRay Tools@&Tools",
                     -1,
                     "LabelCutList",
                     "CanLabel",
@@ -245,11 +246,11 @@ namespace SheetMetalCutList
                     icon);
                 if (id <= 0)
                 {
-                    app.AddMenu(documentTypes[i], "Rray Tools@&Tools", -1);
+                    app.AddMenu(documentTypes[i], "RRay Tools@&Tools", -1);
                     id = app.AddMenuItem4(
                         documentTypes[i],
                         addinCookie,
-                        "CutList@Rray Tools@&Tools",
+                        "CutList@RRay Tools@&Tools",
                         -1,
                         "LabelCutList",
                         "CanLabel",

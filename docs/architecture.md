@@ -1,6 +1,6 @@
 # Architecture
 
-Auto Cut List is two programs. The SolidWorks add-in (`addin/`, built as `SheetMetalCutList.dll`) reads and labels parts. The settings window (`window/`, built as `cut-list-settings.exe`) is the user interface. The add-in starts the window, and the two exchange one line of JSON per message over the window's standard input and output.
+CutList is two programs. The SolidWorks add-in (`addin/`, built as `RRay.CutList.dll`) reads and labels parts. The settings window (`window/`, built as `rray-cutlist.exe`) is the user interface. The add-in starts the window, and the two exchange one line of JSON per message over the window's standard input and output.
 
 ```mermaid
 flowchart LR
@@ -10,8 +10,8 @@ flowchart LR
     events["Part events<br/>save, configuration switch"]
   end
 
-  subgraph ADDIN["Add-in · SheetMetalCutList.dll · addin/"]
-    entry["AutoCutList.cs<br/>startup, registration, command"]
+  subgraph ADDIN["Add-in · RRay.CutList.dll · addin/"]
+    entry["CutList.cs<br/>startup, registration, command"]
     session["Session/<br/>window link, handles each request"]
     reading["Reading/ + Geometry/<br/>measures cut-list items"]
     writing["Writing/<br/>apply, undo, tree order"]
@@ -23,7 +23,7 @@ flowchart LR
   excel["Excel"]
   registry[("Windows registry")]
 
-  subgraph WIN["Settings window · cut-list-settings.exe · window/"]
+  subgraph WIN["Settings window · rray-cutlist.exe · window/"]
     rust["src/main.rs<br/>Tauri: relays each message"]
     ui["ui/scripts/<br/>JavaScript modules"]
   end
@@ -45,8 +45,8 @@ flowchart LR
 
 ## How a request flows
 
-1. **Label Cut List** runs `LabelCutList` in `AutoCutList.cs`, which reads the active part and calls `StartSession`.
-2. `StartSession` (`Session/WindowSession.cs`) launches `cut-list-settings.exe` and sends it the part, its settings and its cut list as one line of JSON.
+1. **Label Cut List** runs `LabelCutList` in `CutList.cs`, which reads the active part and calls `StartSession`.
+2. `StartSession` (`Session/WindowSession.cs`) launches `rray-cutlist.exe` and sends it the part, its settings and its cut list as one line of JSON.
 3. The window (`window/ui/scripts/host.js`) sends requests such as Apply, Refresh or Export back through `src/main.rs`, one line each.
 4. A background thread in the add-in reads each line and queues it onto SolidWorks' main thread. Requests run strictly one at a time, so a dialog or an Excel export can't let the next request start in the middle.
 5. `Handle` and `PartRequest` (`Session/Requests.cs`) do the work with `Reading/`, `Writing/`, `Export/` and `Settings/`, then reply with the same request number.
@@ -57,14 +57,14 @@ flowchart LR
 
 | Folder | Files | What it does |
 |---|---|---|
-| (top) | `AutoCutList.cs` | COM registration, connecting to SolidWorks, the Label Cut List command, `Label` (one cut-list item) |
+| (top) | `CutList.cs` | COM registration, connecting to SolidWorks, the Label Cut List command, `Label` (one cut-list item) |
 | `Session/` | `WindowSession.cs`, `Requests.cs`, `PartList.cs`, `Configurations.cs` | Starts the window, queues and answers its requests, keeps its part list current, switches configurations and back |
 | `Reading/` | `CutListReader.cs`, `ExactSizes.cs`, `BodyShapes.cs`, `Profiles.cs`, `Lengths.cs`, `Properties.cs`, `Units.cs`, `PreviewMesh.cs` | Walks the cut list and measures each item: exact sheet-metal sizes, weldment profiles, round bars, lengths, unit conversion, the 3D preview mesh |
 | `Geometry/` | `BoundingBox.cs`, `VectorMath.cs` | Fits the smallest box around a solid body; plain vector math |
 | `Writing/` | `ApplyLabels.cs`, `Undo.cs`, `TreeOrder.cs` | Writes labels to cut-list properties (one part or a batch), undoes the last apply, reorders the FeatureManager tree |
 | `Watching/` | `StaleLabels.cs` | Hooks part save and configuration events, and warns when a labeled item's fingerprint has changed |
 | `Export/` | `ExcelExport.cs` | Writes the cut list and stock totals to an Excel workbook or a PDF |
-| `Settings/` | `LabelSettings.cs`, `PresetStore.cs` | Label templates, window options and presets, kept in `HKCU\Software\SheetMetalCutList` |
+| `Settings/` | `LabelSettings.cs`, `PresetStore.cs` | Label templates, window options and presets, kept in `HKCU\Software\RRay\CutList` |
 | `Contracts/` | `IpcRequest.cs`, `FieldLocks.cs`, `MeshData.cs`, `ProfileInfo.cs`, `StockTotal.cs` | Data classes: the window's request format and small records |
 | `Process/` | `WindowInterop.cs` | Win32 calls that bring the window forward and parent dialogs to it |
 

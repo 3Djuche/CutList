@@ -14,7 +14,7 @@ $ui = Join-Path $root 'window'
 # The add-in is split across files (AddIn is a partial class): compile every .cs under addin\.
 $source = Get-ChildItem -LiteralPath (Join-Path $root 'addin') -Filter *.cs -Recurse | ForEach-Object { $_.FullName }
 # The DLL keeps its original name: SolidWorks registered the add-in under it.
-$dll = Join-Path $out 'SheetMetalCutList.dll'
+$dll = Join-Path $out 'RRay.CutList.dll'
 $common = @('/nologo', '/target:library', '/platform:x64', '/optimize+', "/out:$dll",
     '/reference:System.Web.Extensions.dll', '/reference:System.Windows.Forms.dll', '/reference:Microsoft.CSharp.dll')
 # Build SolidWorks' API types into the add-in (/link), so it doesn't depend on one SolidWorks version's interop
@@ -47,4 +47,4 @@ $loading = ([regex]'(<svg\b[^>]*?\s)height="[^"]*"').Replace($loading, '${1}heig
 $target = Join-Path $out 'target'
 cargo build --locked --release --manifest-path (Join-Path $ui 'Cargo.toml') --target-dir $target
 if ($LASTEXITCODE) { throw 'Tauri build failed.' }
-Copy-Item -LiteralPath (Join-Path $target 'release/cut-list-settings.exe') -Destination $out -Force
+Copy-Item -LiteralPath (Join-Path $target 'release/rray-cutlist.exe') -Destination $out -Force

@@ -3,18 +3,21 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Win32;
 
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     public sealed partial class AddIn
     {
         // Named template presets, one registry value per preset (its JSON), next to the other settings.
         private static class PresetStore
         {
-            private const string PresetKey = @"Software\SheetMetalCutList\Presets";
-            private const string SettingsKey = @"Software\SheetMetalCutList\Settings";
+            private const string PresetKey = @"Software\RRay\CutList\Presets";
+            private const string LegacyPresetKey = @"Software\SheetMetalCutList\Presets";
+            private const string SettingsKey = @"Software\RRay\CutList\Settings";
+            private const string LegacySettingsKey = @"Software\SheetMetalCutList\Settings";
 
             public static List<object> Load()
             {
+                MigrateRegistryTreeIfNeeded(LegacyPresetKey, PresetKey);
                 var presets = new List<object>();
                 var serializer = Serializer();
                 using (var key = Registry.CurrentUser.OpenSubKey(PresetKey))
@@ -34,6 +37,7 @@ namespace SheetMetalCutList
 
             public static string Active()
             {
+                MigrateRegistryTreeIfNeeded(LegacySettingsKey, SettingsKey);
                 using (var key = Registry.CurrentUser.OpenSubKey(SettingsKey))
                     return key == null ? "" : key.GetValue("ActivePreset") as string ?? "";
             }

@@ -1,4 +1,4 @@
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     // One row of the export's stock-totals sheet.
     public sealed partial class AddIn

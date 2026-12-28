@@ -12,7 +12,7 @@ using Microsoft.Win32;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     public sealed partial class AddIn
     {
@@ -94,9 +94,9 @@ namespace SheetMetalCutList
         private void StartSession(IModelDoc2 part, List<Label> labels, string message)
         {
             string directory = Path.GetDirectoryName(typeof(AddIn).Assembly.Location);
-            string executable = Path.Combine(directory, "cut-list-settings.exe");
+            string executable = Path.Combine(directory, "rray-cutlist.exe");
             if (!File.Exists(executable))
-                throw new InvalidOperationException("The settings window (cut-list-settings.exe) is missing from " + directory +
+                throw new InvalidOperationException("The settings window (rray-cutlist.exe) is missing from " + directory +
                     ". Run Install.cmd again to reinstall the add-in.");
 
             var serializer = Serializer();

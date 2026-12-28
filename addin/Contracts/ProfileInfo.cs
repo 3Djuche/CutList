@@ -1,4 +1,4 @@
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     public sealed partial class AddIn
     {

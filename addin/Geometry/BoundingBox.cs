@@ -4,7 +4,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using SolidWorks.Interop.sldworks;
 
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     // Sizes a solid body by the smallest box around it, trying orientations taken from the body's own faces.
     // Reads the body through SolidWorks' body API but keeps no state.

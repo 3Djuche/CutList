@@ -9,7 +9,7 @@ using System.Text.RegularExpressions;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     // What kind of item a body is: weldment member, end cap, stock profile, box or round.
     public sealed partial class AddIn

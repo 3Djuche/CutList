@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     public sealed partial class AddIn
     {

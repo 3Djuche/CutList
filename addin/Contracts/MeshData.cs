@@ -1,4 +1,4 @@
-namespace SheetMetalCutList
+namespace RRay.CutList
 {
     // A body's triangles and colors, sent to the window for its 3D preview.
     public sealed partial class AddIn
